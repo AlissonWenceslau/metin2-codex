@@ -2,13 +2,26 @@ document.addEventListener("DOMContentLoaded", () => {
     const gallery = document.getElementById("gallery");
     const imageCount = document.getElementById("image-count");
     const tooltip = document.getElementById("custom-tooltip");
-    const copyToast    = document.getElementById("copy-toast");
+    const copyToast = document.getElementById("copy-toast");
     const backToTopBtn = document.getElementById("back-to-top");
     const filterBar = document.getElementById("filter-bar");
+    const searchInput = document.getElementById("search-input");
+    const searchClear = document.getElementById("search-clear");
+    const emptyState = document.getElementById("empty-state");
+    const emptyStateMessage = document.getElementById("empty-state-message");
+    const emptyStateHint = document.getElementById("empty-state-hint");
+    const emptyStateReset = document.getElementById("empty-state-reset");
 
     if (typeof images === "undefined") {
         imageCount.textContent = "Erro ao carregar lista de imagens.";
         return;
+    }
+
+    function normalizeText(str) {
+        return str
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase();
     }
 
     // ── Definição das categorias ──────────────────────────────────────────────
@@ -24,8 +37,15 @@ document.addEventListener("DOMContentLoaded", () => {
         { id: 'other', label: 'Outros', icon: '📦', types: [0, 8, 10, 12, 13, 15, 21, 22] },
     ];
 
+    const CATEGORY_MAP = Object.fromEntries(
+        CATEGORIES.map(cat => [cat.id, { ...cat, typeSet: cat.types ? new Set(cat.types) : null }])
+    );
+
     // ── Gerar botões da barra de filtro ───────────────────────────────────────
     let activeFilter = 'all';
+    let activeRawQuery = '';
+    let activeNormQuery = '';
+    const filterButtons = [];
 
     CATEGORIES.forEach(cat => {
         const btn = document.createElement('button');
@@ -38,10 +58,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
         btn.addEventListener('click', () => applyFilter(cat.id));
         filterBar.appendChild(btn);
+        filterButtons.push(btn);
     });
 
-    // ── Renderizar galeria ────────────────────────────────────────────────────
+    // ── Renderizar galeria + índice pré-computado em memória ──────────────────
     let namedCount = 0;
+    const indexedItems = [];
     const fragment = document.createDocumentFragment();
 
     images.forEach(filename => {
@@ -89,6 +111,15 @@ document.addEventListener("DOMContentLoaded", () => {
         itemDiv.appendChild(nameLabel);
         fragment.appendChild(itemDiv);
 
+        indexedItems.push({
+            el: itemDiv,
+            idStr: String(displayId).toLowerCase(),
+            rawIdStr: id.toLowerCase(),
+            searchName: itemName ? normalizeText(itemName) : '',
+            type: itemType,
+            isHidden: false,
+        });
+
         // Tooltip
         itemDiv.addEventListener('mouseenter', () => {
             tooltip.innerHTML = tooltipHtml;
@@ -104,7 +135,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     gallery.appendChild(fragment);
-    updateCount('all');
+    updateCount('all', indexedItems.length);
 
     // ── Copiar ID ao clicar no item ───────────────────────────────────────────
     let toastTimer = null;
@@ -202,49 +233,188 @@ document.addEventListener("DOMContentLoaded", () => {
         handleItemSelect(itemEl);
     });
 
-    // ── Lógica de filtro ──────────────────────────────────────────────────────
+    // ── Lógica de filtro + busca performática ─────────────────────────────────
+    function updateVisibility(isSearchUpdate = false) {
+        const category = CATEGORY_MAP[activeFilter];
+        const typeSet = category ? category.typeSet : null;
+        const query = activeNormQuery;
+        const hasQuery = query.length > 0;
+
+        gallery.classList.toggle('is-searching', isSearchUpdate || hasQuery);
+
+        let visibleCount = 0;
+
+        for (let i = 0; i < indexedItems.length; i++) {
+            const item = indexedItems[i];
+            const matchesCat = typeSet === null || (item.type !== null && typeSet.has(item.type));
+            const matchesQuery = !hasQuery
+                || item.idStr.includes(query)
+                || item.rawIdStr.includes(query)
+                || (item.searchName !== '' && item.searchName.includes(query));
+
+            const shouldHide = !(matchesCat && matchesQuery);
+
+            if (item.isHidden !== shouldHide) {
+                item.isHidden = shouldHide;
+                item.el.classList.toggle('filtered-out', shouldHide);
+            }
+
+            if (!shouldHide) visibleCount++;
+        }
+
+        updateCount(activeFilter, visibleCount);
+        updateEmptyState(visibleCount);
+    }
+
+    function updateEmptyState(visibleCount) {
+        if (!emptyState) return;
+
+        const isEmpty = visibleCount === 0;
+        emptyState.classList.toggle('hidden', !isEmpty);
+        gallery.classList.toggle('is-empty', isEmpty);
+
+        if (!isEmpty) return;
+
+        const cat = CATEGORY_MAP[activeFilter];
+        if (activeRawQuery) {
+            emptyStateMessage.textContent = `Nenhum item encontrado para "${activeRawQuery}".`;
+            if (activeFilter !== 'all' && cat) {
+                emptyStateHint.textContent = `Sem resultados na categoria ${cat.label}. Tente limpar o filtro para buscar em todos os itens.`;
+                emptyStateReset.textContent = 'Limpar busca e filtro';
+            } else {
+                emptyStateHint.textContent = 'Verifique a ortografia ou tente buscar por outro nome ou ID.';
+                emptyStateReset.textContent = 'Limpar busca';
+            }
+        } else {
+            emptyStateMessage.textContent = 'Nenhum item encontrado nesta categoria.';
+            emptyStateHint.textContent = '';
+            emptyStateReset.textContent = 'Mostrar todos';
+        }
+    }
+
     function applyFilter(categoryId) {
-        if (categoryId === activeFilter) return;
+        if (categoryId === activeFilter || !CATEGORY_MAP[categoryId]) return;
         activeFilter = categoryId;
 
-        const category = CATEGORIES.find(c => c.id === categoryId);
-        const allItems = gallery.querySelectorAll('.gallery-item');
-        const allBtns = filterBar.querySelectorAll('.filter-btn');
-
         // Atualizar estado dos botões
-        allBtns.forEach(btn => {
+        for (let i = 0; i < filterButtons.length; i++) {
+            const btn = filterButtons[i];
             const isActive = btn.dataset.filter === categoryId;
             btn.classList.toggle('active', isActive);
             btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
-        });
+        }
 
-        // Mostrar/ocultar cards
-        allItems.forEach(item => {
-            const type = parseInt(item.dataset.type);
-            const visible = category.types === null || category.types.includes(type);
-            item.classList.toggle('filtered-out', !visible);
-        });
-
-        updateCount(categoryId);
+        updateVisibility(false);
 
         // Persistir filtro na URL (hash)
         history.replaceState(null, '', categoryId === 'all' ? ' ' : `#${categoryId}`);
     }
 
-    function updateCount(categoryId) {
-        const total = gallery.querySelectorAll('.gallery-item').length;
-        const visible = gallery.querySelectorAll('.gallery-item:not(.filtered-out)').length;
+    function applySearch(rawValue) {
+        const trimmed = rawValue.trim();
+        const normalized = normalizeText(trimmed);
+
+        if (normalized === activeNormQuery && trimmed === activeRawQuery) return;
+        activeRawQuery = trimmed;
+        activeNormQuery = normalized;
+
+        updateVisibility(true);
+    }
+
+    function updateCount(categoryId, visibleCount) {
+        const total = indexedItems.length;
+        const cat = CATEGORY_MAP[categoryId];
+
+        if (activeRawQuery) {
+            const label = visibleCount === 1 ? 'Item encontrado' : 'Itens encontrados';
+            if (categoryId === 'all') {
+                imageCount.textContent = `${visibleCount} ${label}`;
+            } else {
+                imageCount.textContent = `${visibleCount} ${label}  ·  ${cat.icon} ${cat.label}`;
+            }
+            return;
+        }
+
         if (categoryId === 'all') {
             imageCount.textContent = `${total} Itens  ·  ${namedCount} nomeados`;
         } else {
-            const cat = CATEGORIES.find(c => c.id === categoryId);
-            imageCount.textContent = `${visible} Itens  ·  ${cat.icon} ${cat.label}`;
+            imageCount.textContent = `${visibleCount} Itens  ·  ${cat.icon} ${cat.label}`;
         }
+    }
+
+    // ── Eventos da barra de busca (debounce + requestAnimationFrame) ──────────
+    let searchDebounceTimer = null;
+    let searchRafId = null;
+
+    function scheduleSearch(value, immediate = false) {
+        clearTimeout(searchDebounceTimer);
+        if (searchRafId !== null) {
+            cancelAnimationFrame(searchRafId);
+            searchRafId = null;
+        }
+
+        const run = () => {
+            searchRafId = requestAnimationFrame(() => {
+                searchRafId = null;
+                applySearch(value);
+            });
+        };
+
+        if (immediate) {
+            run();
+        } else {
+            searchDebounceTimer = setTimeout(run, 120);
+        }
+    }
+
+    function clearSearch(focusInput = true) {
+        if (searchInput) {
+            searchInput.value = '';
+            if (focusInput) searchInput.focus();
+        }
+        if (searchClear) searchClear.classList.add('hidden');
+        scheduleSearch('', true);
+    }
+
+    if (searchInput) {
+        searchInput.addEventListener('input', () => {
+            const val = searchInput.value;
+            if (searchClear) searchClear.classList.toggle('hidden', val === '');
+            scheduleSearch(val, val.trim() === '');
+        });
+
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && searchInput.value !== '') {
+                e.preventDefault();
+                clearSearch(true);
+            }
+        });
+    }
+
+    if (searchClear) {
+        searchClear.addEventListener('click', () => clearSearch(true));
+    }
+
+    if (emptyStateReset) {
+        emptyStateReset.addEventListener('click', () => {
+            const hadCategory = activeFilter !== 'all';
+            if (searchInput) searchInput.value = '';
+            if (searchClear) searchClear.classList.add('hidden');
+            activeRawQuery = '';
+            activeNormQuery = '';
+
+            if (hadCategory) {
+                applyFilter('all');
+            } else {
+                updateVisibility(true);
+            }
+            if (searchInput) searchInput.focus();
+        });
     }
 
     // ── Restaurar filtro da URL (hash) ────────────────────────────────────────
     const hashFilter = location.hash.replace('#', '');
-    if (hashFilter && CATEGORIES.find(c => c.id === hashFilter)) {
+    if (hashFilter && CATEGORY_MAP[hashFilter]) {
         // Pequeno timeout para garantir que o DOM está pronto
         setTimeout(() => applyFilter(hashFilter), 0);
     }
