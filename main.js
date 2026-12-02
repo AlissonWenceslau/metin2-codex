@@ -24,15 +24,24 @@ document.addEventListener("DOMContentLoaded", () => {
             .toLowerCase();
     }
 
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
     // ── Definição das categorias ──────────────────────────────────────────────
     const CATEGORIES = [
         { id: 'all', label: 'Todos', icon: '🗂️', types: null },
         { id: 'weapon', label: 'Armas', icon: '⚔️', types: [1, 19] },
         { id: 'armor', label: 'Armaduras', icon: '🛡️', types: [2, 20] },
+        { id: 'hair', label: 'Cabelos', icon: '💇', types: [28], subtype: 1 },
         { id: 'use', label: 'Usáveis', icon: '🧪', types: [3, 4, 16] },
         { id: 'material', label: 'Materiais', icon: '🪨', types: [5, 14] },
         { id: 'quest', label: 'Missão', icon: '📜', types: [18, 24] },
-        { id: 'pet', label: 'Pets', icon: '🐾', types: [28, 27, 29] },
+        { id: 'pet', label: 'Pets', icon: '🐾', types: [28, 27, 29], excludeTypeSubtype: { 28: 1 } },
         { id: 'special', label: 'Especial', icon: '✨', types: [6, 23, 34, 35, 36, 37] },
         { id: 'other', label: 'Outros', icon: '📦', types: [0, 8, 10, 12, 13, 15, 21, 22] },
     ];
@@ -61,30 +70,110 @@ document.addEventListener("DOMContentLoaded", () => {
         filterButtons.push(btn);
     });
 
+    // ── Montar catálogo unificado a partir de imageList.js ────────────────────
+    const catalogEntries = [];
+    const seenNumericIds = new Set();
+
+    images.forEach(entry => {
+        if (typeof entry === 'string') {
+            if (!entry.match(/\.(png|jpe?g|webp|gif)$/i)) return;
+
+            const id = entry.substring(0, entry.lastIndexOf('.'));
+            const isNum = !isNaN(id) && id.trim() !== '';
+            const displayId = isNum ? parseInt(id, 10) : id;
+            if (isNum) seenNumericIds.add(displayId);
+
+            const itemName = (typeof itemNames !== 'undefined' && itemNames[displayId])
+                ? itemNames[displayId]
+                : null;
+            const itemType = (typeof itemTypes !== 'undefined' && itemTypes[displayId] !== undefined)
+                ? itemTypes[displayId]
+                : null;
+            const itemSubtype = (typeof itemSubtypes !== 'undefined' && itemSubtypes[displayId] !== undefined)
+                ? itemSubtypes[displayId]
+                : null;
+
+            catalogEntries.push({
+                displayId,
+                rawId: id,
+                isNum,
+                iconFile: entry,
+                itemName,
+                itemType,
+                itemSubtype,
+                meta: '',
+            });
+            return;
+        }
+
+        if (entry && typeof entry === 'object' && entry.id !== undefined) {
+            const displayId = entry.id;
+            if (seenNumericIds.has(displayId)) return;
+            seenNumericIds.add(displayId);
+
+            const itemName = (typeof itemNames !== 'undefined' && itemNames[displayId])
+                ? itemNames[displayId]
+                : (entry.name || null);
+            const itemType = (typeof itemTypes !== 'undefined' && itemTypes[displayId] !== undefined)
+                ? itemTypes[displayId]
+                : 28;
+            const itemSubtype = (typeof itemSubtypes !== 'undefined' && itemSubtypes[displayId] !== undefined)
+                ? itemSubtypes[displayId]
+                : 1;
+
+            const metaParts = [];
+            if (entry.cls) metaParts.push(entry.cls);
+            if (entry.gender) metaParts.push(entry.gender === 'M' ? 'Masculino' : 'Feminino');
+            if (entry.dur) metaParts.push(entry.dur);
+
+            catalogEntries.push({
+                displayId,
+                rawId: String(displayId),
+                isNum: true,
+                iconFile: entry.icon || null,
+                itemName,
+                itemType,
+                itemSubtype,
+                meta: metaParts.join(' · '),
+            });
+        }
+    });
+
+    catalogEntries.sort((a, b) => {
+        if (a.isNum && b.isNum) return a.displayId - b.displayId;
+        if (a.isNum) return -1;
+        if (b.isNum) return 1;
+        return String(a.displayId).localeCompare(String(b.displayId));
+    });
+
+    // Template SVG reutilizável para cabelos sem ícone extraído em img/
+    const hairPlaceholderTpl = document.createElement('div');
+    hairPlaceholderTpl.className = 'item-placeholder-icon';
+    hairPlaceholderTpl.setAttribute('aria-hidden', 'true');
+    hairPlaceholderTpl.innerHTML = `
+        <svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 31c0-9 5.5-17 14-17s14 8 14 17"/>
+            <path d="M8 31h32l-3 7H11l-3-7z"/>
+            <path d="M17 16l7-7 7 7"/>
+            <circle cx="24" cy="24" r="2.2" fill="currentColor"/>
+        </svg>
+    `;
+
     // ── Renderizar galeria + índice pré-computado em memória ──────────────────
     let namedCount = 0;
     const indexedItems = [];
     const fragment = document.createDocumentFragment();
 
-    images.forEach(filename => {
-        if (!filename.match(/\.(png|jpe?g|webp|gif)$/i)) return;
-
-        const id = filename.substring(0, filename.lastIndexOf('.'));
-        const displayId = !isNaN(id) && id.trim() !== '' ? parseInt(id, 10) : id;
-
-        // Nome e tipo do item
-        const itemName = (typeof itemNames !== 'undefined' && itemNames[displayId])
-            ? itemNames[displayId]
-            : null;
-        const itemType = (typeof itemTypes !== 'undefined' && itemTypes[displayId] !== undefined)
-            ? itemTypes[displayId]
-            : null;
+    catalogEntries.forEach(entry => {
+        const { displayId, rawId, iconFile, itemName, itemType, itemSubtype, meta } = entry;
 
         if (itemName) namedCount++;
 
         const cardLabel = itemName || `#${displayId}`;
+        const safeName = itemName ? escapeHtml(itemName) : '';
+        const safeMeta = meta ? `<span class="tooltip-meta">${escapeHtml(meta)}</span>` : '';
         const tooltipHtml = itemName
-            ? `<span class="tooltip-name">${itemName}</span><span class="tooltip-id">ID: ${displayId}</span><span class="tooltip-hint">Clique para copiar o ID</span>`
+            ? `<span class="tooltip-name">${safeName}</span>${safeMeta}<span class="tooltip-id">ID: ${displayId}</span><span class="tooltip-hint">Clique para copiar o ID</span>`
             : `<span class="tooltip-id">ID: ${displayId}</span><span class="tooltip-hint">Clique para copiar o ID</span>`;
 
         // Criar card
@@ -93,30 +182,37 @@ document.addEventListener("DOMContentLoaded", () => {
         itemDiv.dataset.id = displayId;
         itemDiv.dataset.name = itemName || '';
         itemDiv.dataset.type = itemType !== null ? itemType : 'unknown';
-        itemDiv.tabIndex     = 0;
+        if (itemSubtype !== null) itemDiv.dataset.subtype = itemSubtype;
+        itemDiv.tabIndex = 0;
         itemDiv.setAttribute('role', 'button');
         itemDiv.setAttribute('aria-label', itemName ? `Copiar ID ${displayId} (${itemName})` : `Copiar ID ${displayId}`);
         if (!itemName) itemDiv.classList.add('no-name');
 
-        const img = document.createElement('img');
-        img.src = `img/${filename}`;
-        img.alt = itemName ? `${itemName} (ID: ${displayId})` : `Item ${displayId}`;
-        img.loading = 'lazy';
+        if (iconFile) {
+            const img = document.createElement('img');
+            img.src = `img/${iconFile}`;
+            img.alt = itemName ? `${itemName} (ID: ${displayId})` : `Item ${displayId}`;
+            img.loading = 'lazy';
+            itemDiv.appendChild(img);
+        } else {
+            itemDiv.classList.add('has-placeholder');
+            itemDiv.appendChild(hairPlaceholderTpl.cloneNode(true));
+        }
 
         const nameLabel = document.createElement('span');
         nameLabel.className = 'item-label';
         nameLabel.textContent = cardLabel;
 
-        itemDiv.appendChild(img);
         itemDiv.appendChild(nameLabel);
         fragment.appendChild(itemDiv);
 
         indexedItems.push({
             el: itemDiv,
             idStr: String(displayId).toLowerCase(),
-            rawIdStr: id.toLowerCase(),
+            rawIdStr: rawId.toLowerCase(),
             searchName: itemName ? normalizeText(itemName) : '',
             type: itemType,
+            subtype: itemSubtype,
             isHidden: false,
         });
 
@@ -234,9 +330,16 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // ── Lógica de filtro + busca performática ─────────────────────────────────
+    function matchesCategory(item, category) {
+        if (!category || category.typeSet === null) return true;
+        if (item.type === null || !category.typeSet.has(item.type)) return false;
+        if (category.subtype !== undefined && item.subtype !== category.subtype) return false;
+        if (category.excludeTypeSubtype && category.excludeTypeSubtype[item.type] === item.subtype) return false;
+        return true;
+    }
+
     function updateVisibility(isSearchUpdate = false) {
         const category = CATEGORY_MAP[activeFilter];
-        const typeSet = category ? category.typeSet : null;
         const query = activeNormQuery;
         const hasQuery = query.length > 0;
 
@@ -246,7 +349,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         for (let i = 0; i < indexedItems.length; i++) {
             const item = indexedItems[i];
-            const matchesCat = typeSet === null || (item.type !== null && typeSet.has(item.type));
+            const matchesCat = matchesCategory(item, category);
             const matchesQuery = !hasQuery
                 || item.idStr.includes(query)
                 || item.rawIdStr.includes(query)

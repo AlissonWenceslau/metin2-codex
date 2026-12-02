@@ -351,6 +351,32 @@ body {
     filter: drop-shadow(0 0 8px rgba(212, 166, 74, 0.4));
 }
 
+/* Placeholder temático para cabelos sem ícone extraído em img/ */
+.item-placeholder-icon {
+    width: 64px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 6px;
+    background: radial-gradient(circle at 50% 40%, rgba(212, 166, 74, 0.14), rgba(14, 10, 7, 0.55));
+    border: 1px dashed rgba(212, 166, 74, 0.28);
+    color: #9e7d3c;
+    transition: color 0.22s ease, border-color 0.22s ease, transform 0.25s ease;
+}
+
+.gallery-item:hover .item-placeholder-icon {
+    color: var(--accent-bright);
+    border-color: rgba(244, 211, 126, 0.55);
+    transform: scale(1.06);
+}
+
+.gallery-item.copied .item-placeholder-icon {
+    color: #34d399;
+    border-color: rgba(52, 211, 153, 0.55);
+}
+
 /* Item name label inside each card */
 .item-label {
     width: 100%;
@@ -510,6 +536,12 @@ body {
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
     white-space: normal;
     overflow-wrap: break-word;
+}
+
+.tooltip-meta {
+    color: #d6c3a1;
+    font-size: 0.72rem;
+    font-weight: 500;
 }
 
 .tooltip-id {
@@ -721,9 +753,15 @@ body {
         contain-intrinsic-size: 80px 92px;
     }
 
-    .gallery-item img {
+    .gallery-item img,
+    .item-placeholder-icon {
         width: 44px;
         height: 44px;
+    }
+
+    .item-placeholder-icon svg {
+        width: 28px;
+        height: 28px;
     }
 
     .item-label {
@@ -762,8 +800,14 @@ body {
         gap: 0.35rem;
     }
 
-    .gallery-item img {
+    .gallery-item img,
+    .item-placeholder-icon {
         width: 40px;
         height: 40px;
+    }
+
+    .item-placeholder-icon svg {
+        width: 24px;
+        height: 24px;
     }
 }
