@@ -1,6 +1,6 @@
-# Metin2 Item Gallery ⚔️
+# Metin2 Codex ⚔️
 
-Uma galeria web moderna, performática e responsiva para visualizar ícones e itens do jogo Metin2. 
+Um guia interativo web, performático e responsivo com catálogo completo de itens (incluindo cabelos de cash) e grimório de comandos de GM para Metin2.
 
 Este projeto foi construído do zero com foco em **alta performance** e **design premium**, substituindo milhares de tags HTML estáticas por uma renderização dinâmica via JavaScript.
 
