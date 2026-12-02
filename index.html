@@ -34,6 +34,26 @@
         </div>
     </header>
 
+    <!-- Aviso de compatibilidade por servidor -->
+    <aside id="server-notice" class="server-notice" role="note" aria-label="Aviso de disponibilidade por servidor">
+        <div class="server-notice-inner">
+            <svg class="server-notice-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <p class="server-notice-text">
+                <strong>Aviso:</strong> Nem todos os itens ou comandos de GM listados estarão disponíveis no seu servidor — a existência de cada item, seu ID e as permissões de comando variam conforme a configuração de cada servidor.
+            </p>
+            <button type="button" id="server-notice-close" class="server-notice-close" aria-label="Fechar aviso" title="Fechar aviso">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 6 6 18"/>
+                    <path d="m6 6 12 12"/>
+                </svg>
+            </button>
+        </div>
+    </aside>
+
     <!-- ═══ TAB 1: CATÁLOGO DE ITENS ═══ -->
     <div id="panel-items" class="tab-panel" role="tabpanel" aria-labelledby="tab-items">
         <!-- Search Bar -->
@@ -146,6 +166,10 @@
             <button type="button" id="gm-empty-reset" class="empty-state-reset">Limpar busca</button>
         </div>
     </section>
+
+    <footer class="site-footer">
+        <p>Metin2 Codex · A disponibilidade de itens, IDs e comandos de GM depende da versão e configuração de cada servidor.</p>
+    </footer>
 
     <!-- Custom Tooltip -->
     <div id="custom-tooltip" class="tooltip hidden"></div>

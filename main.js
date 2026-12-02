@@ -1256,6 +1256,31 @@ document.addEventListener("DOMContentLoaded", () => {
         setTimeout(() => applyFilter(hashFilter), 0);
     }
 
+    // ── Aviso de disponibilidade por servidor (dispensável na sessão) ─────────
+    const serverNotice = document.getElementById("server-notice");
+    const serverNoticeClose = document.getElementById("server-notice-close");
+
+    if (serverNotice) {
+        try {
+            if (sessionStorage.getItem("metin2_codex_notice_dismissed") === "1") {
+                serverNotice.classList.add("hidden");
+            }
+        } catch {
+            // Ignora caso sessionStorage não esteja disponível
+        }
+
+        if (serverNoticeClose) {
+            serverNoticeClose.addEventListener("click", () => {
+                serverNotice.classList.add("hidden");
+                try {
+                    sessionStorage.setItem("metin2_codex_notice_dismissed", "1");
+                } catch {
+                    // Ignora erro de storage
+                }
+            });
+        }
+    }
+
     // ── Botão Voltar ao Topo ──────────────────────────────────────────────────
     window.addEventListener("scroll", () => {
         backToTopBtn.classList.toggle("hidden", window.scrollY <= 300);

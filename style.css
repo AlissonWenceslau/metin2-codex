@@ -169,6 +169,85 @@ body {
     display: none;
 }
 
+/* ── Aviso de Compatibilidade por Servidor ────────────────────── */
+.server-notice {
+    max-width: 1400px;
+    width: 100%;
+    margin: 1rem auto 0;
+    padding: 0 2rem;
+}
+
+.server-notice.hidden {
+    display: none;
+}
+
+.server-notice-inner {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 1rem;
+    border-radius: 8px;
+    background: linear-gradient(90deg, rgba(212, 166, 74, 0.12) 0%, rgba(22, 16, 12, 0.9) 55%);
+    border: 1px solid rgba(212, 166, 74, 0.3);
+    border-left: 3px solid var(--accent-color);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.server-notice-icon {
+    color: var(--accent-bright);
+    flex-shrink: 0;
+}
+
+.server-notice-text {
+    flex: 1;
+    font-size: 0.82rem;
+    color: #d7c7ad;
+    line-height: 1.45;
+}
+
+.server-notice-text strong {
+    color: var(--accent-bright);
+    font-weight: 700;
+}
+
+.server-notice-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.7rem;
+    height: 1.7rem;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #9c8c72;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.server-notice-close:hover {
+    background: rgba(212, 166, 74, 0.14);
+    border-color: rgba(212, 166, 74, 0.3);
+    color: var(--accent-bright);
+}
+
+/* ── Rodapé Discreto ──────────────────────────────────────────── */
+.site-footer {
+    margin-top: auto;
+    padding: 1.1rem 2rem 1.4rem;
+    text-align: center;
+    border-top: 1px solid rgba(212, 166, 74, 0.16);
+    background: rgba(10, 7, 5, 0.65);
+}
+
+.site-footer p {
+    max-width: 1400px;
+    margin: 0 auto;
+    font-size: 0.76rem;
+    color: #8c7b63;
+    line-height: 1.45;
+}
+
 .header-content p {
     font-size: 0.85rem;
     font-weight: 600;
@@ -1192,6 +1271,36 @@ body {
     }
 
     /* Barra de busca compacta em mobile */
+    .server-notice {
+        margin-top: 0.55rem;
+        padding: 0 0.75rem;
+    }
+
+    .server-notice-inner {
+        align-items: flex-start;
+        gap: 0.5rem;
+        padding: 0.5rem 0.65rem;
+    }
+
+    .server-notice-icon {
+        width: 15px;
+        height: 15px;
+        margin-top: 2px;
+    }
+
+    .server-notice-text {
+        font-size: 0.72rem;
+        line-height: 1.38;
+    }
+
+    .site-footer {
+        padding: 0.9rem 0.75rem 1.1rem;
+    }
+
+    .site-footer p {
+        font-size: 0.68rem;
+    }
+
     .search-container {
         margin-top: 0.6rem;
         padding: 0 0.75rem;
