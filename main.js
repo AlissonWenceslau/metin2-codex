@@ -12,6 +12,25 @@ document.addEventListener("DOMContentLoaded", () => {
     const emptyStateHint = document.getElementById("empty-state-hint");
     const emptyStateReset = document.getElementById("empty-state-reset");
 
+    // Elementos das abas principais e painel de Comandos GM
+    const tabItemsBtn = document.getElementById("tab-items");
+    const tabGmBtn = document.getElementById("tab-gm");
+    const tabItemsBadge = document.getElementById("tab-items-badge");
+    const tabGmBadge = document.getElementById("tab-gm-badge");
+    const panelItems = document.getElementById("panel-items");
+    const panelGm = document.getElementById("panel-gm");
+    const gmQuickChips = document.getElementById("gm-quick-chips");
+    const gmSearchInput = document.getElementById("gm-search-input");
+    const gmSearchClear = document.getElementById("gm-search-clear");
+    const gmFilterBar = document.getElementById("gm-filter-bar");
+    const gmGrid = document.getElementById("gm-grid");
+    const gmEmptyState = document.getElementById("gm-empty-state");
+    const gmEmptyMessage = document.getElementById("gm-empty-message");
+    const gmEmptyReset = document.getElementById("gm-empty-reset");
+
+    let activeMainTab = 'items';
+    let lastItemsVisibleCount = 0;
+
     if (typeof images === "undefined") {
         imageCount.textContent = "Erro ao carregar lista de imagens.";
         return;
@@ -267,18 +286,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return fallbackCopyToClipboard(text);
     }
 
-    function showCopyFeedback(itemEl, id, itemName) {
-        // Destaque visual breve no card clicado
-        itemEl.classList.remove('copied');
-        void itemEl.offsetWidth; // reinicia transição/estado em cliques repetidos
-        itemEl.classList.add('copied');
-
-        clearTimeout(itemEl._copiedTimer);
-        itemEl._copiedTimer = setTimeout(() => {
-            itemEl.classList.remove('copied');
-        }, 600);
-
-        // Atualizar e exibir toast
+    function showToast(prefixText, highlightText, suffixText) {
         if (!copyToast) return;
         copyToast.replaceChildren();
 
@@ -290,11 +298,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const msgSpan = document.createElement('span');
         msgSpan.className = 'copy-toast-text';
 
-        const prefix = document.createTextNode('ID ');
+        const prefix = document.createTextNode(prefixText);
         const idStrong = document.createElement('strong');
         idStrong.className = 'copy-toast-id';
-        idStrong.textContent = id;
-        const suffix = document.createTextNode(itemName ? ` (${itemName}) copiado!` : ' copiado!');
+        idStrong.textContent = highlightText;
+        const suffix = document.createTextNode(suffixText);
 
         msgSpan.append(prefix, idStrong, suffix);
         copyToast.append(iconSpan, msgSpan);
@@ -304,6 +312,23 @@ document.addEventListener("DOMContentLoaded", () => {
         toastTimer = setTimeout(() => {
             copyToast.classList.add('hidden');
         }, 1800);
+    }
+
+    function flashCopiedElement(el) {
+        if (!el) return;
+        el.classList.remove('copied');
+        void el.offsetWidth;
+        el.classList.add('copied');
+
+        clearTimeout(el._copiedTimer);
+        el._copiedTimer = setTimeout(() => {
+            el.classList.remove('copied');
+        }, 650);
+    }
+
+    function showCopyFeedback(itemEl, id, itemName) {
+        flashCopiedElement(itemEl);
+        showToast('ID ', id, itemName ? ` (${itemName}) copiado!` : ' copiado!');
     }
 
     async function handleItemSelect(itemEl) {
@@ -425,6 +450,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function updateCount(categoryId, visibleCount) {
+        lastItemsVisibleCount = visibleCount;
+        if (activeMainTab !== 'items') return;
+
         const total = indexedItems.length;
         const cat = CATEGORY_MAP[categoryId];
 
@@ -515,10 +543,716 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // ── Restaurar filtro da URL (hash) ────────────────────────────────────────
+    // ══════════════════════════════════════════════════════════════════════════
+    // ── ABA 2: COMANDOS DE GM (METIN2) ───────────────────────────────────────
+    // ══════════════════════════════════════════════════════════════════════════
+    const GM_CATEGORIES = [
+        { id: 'all',        label: 'Todos',              icon: '📜' },
+        { id: 'items',      label: 'Itens & Inventário', icon: '🎒' },
+        { id: 'character',  label: 'Personagem & Skills',icon: '👤' },
+        { id: 'teleport',   label: 'Teleporte & Mapas',  icon: '🗺️' },
+        { id: 'mobs',       label: 'Mobs, Bosses & Clima',icon: '🐉' },
+        { id: 'moderation', label: 'Moderação & Avisos', icon: '🛡️' },
+        { id: 'server',     label: 'Servidor & Guildas', icon: '⚙️' },
+    ];
+
+    const GM_CATEGORY_MAP = Object.fromEntries(GM_CATEGORIES.map(c => [c.id, c]));
+
+    const GM_COMMANDS = [
+        // ── Itens & Inventário ────────────────────────────────────────────────
+        {
+            cmd: '/i <id> [qtd]',
+            copy: '/i ',
+            aliases: ['/item'],
+            cat: 'items',
+            desc: 'Cria e envia o item do ID informado diretamente para o seu inventário. Se omitir a quantidade, cria 1 unidade.',
+            example: '/i 19 1',
+            exampleDesc: 'Cria 1 Espada+9',
+        },
+        {
+            cmd: '/ip',
+            copy: '/ip',
+            aliases: ['/ipurge'],
+            cat: 'items',
+            desc: 'Apaga permanentemente todos os itens que estiverem no seu inventário atual.',
+            danger: true,
+            quick: true,
+            quickLabel: 'Limpar inventário',
+        },
+        {
+            cmd: '/set <nome> gold <valor>',
+            copy: '/set ',
+            cat: 'items',
+            desc: 'Adiciona ou remove Yang (moeda do jogo) diretamente na carteira do jogador especificado.',
+            example: '/set Guerreiro gold 10000000',
+            exampleDesc: 'Adiciona 10kk de Yang',
+        },
+        {
+            cmd: '/polyitem <id_mob>',
+            copy: '/polyitem ',
+            cat: 'items',
+            desc: 'Cria um Mármore de Transformação no seu inventário correspondente ao ID do monstro escolhido.',
+            example: '/polyitem 501',
+            exampleDesc: 'Mármore de Soldado Juramento Branco',
+        },
+
+        // ── Personagem & Skills ───────────────────────────────────────────────
+        {
+            cmd: '/inv',
+            copy: '/inv',
+            aliases: ['/in'],
+            cat: 'character',
+            desc: 'Ativa ou desativa a invisibilidade de GM, permitindo observar o mapa sem ser visto pelos jogadores.',
+            quick: true,
+            quickLabel: 'Invisibilidade',
+        },
+        {
+            cmd: '/r',
+            copy: '/r',
+            cat: 'character',
+            desc: 'Restaura instantaneamente 100% da sua Vida (HP), Mana (SP) e Estamina.',
+            quick: true,
+            quickLabel: 'Curar HP/SP',
+        },
+        {
+            cmd: '/level <nível>',
+            copy: '/level ',
+            cat: 'character',
+            desc: 'Define imediatamente o nível do seu próprio personagem.',
+            example: '/level 99',
+            exampleDesc: 'Sobe para o nível 99',
+        },
+        {
+            cmd: '/a <nome> <nível>',
+            copy: '/a ',
+            cat: 'character',
+            desc: 'Altera instantaneamente o nível de outro jogador online no servidor.',
+            example: '/a Jogador 75',
+            exampleDesc: 'Define nível 75 para o jogador',
+        },
+        {
+            cmd: '/set <nome> exp <valor>',
+            copy: '/set ',
+            cat: 'character',
+            desc: 'Concede pontos de experiência (EXP) ao personagem informado.',
+            example: '/set Jogador exp 5000000',
+        },
+        {
+            cmd: '/set <nome> align <valor>',
+            copy: '/set ',
+            cat: 'character',
+            desc: 'Modifica os pontos de Karma/Rank (alinhamento positivo ou negativo) do jogador.',
+            example: '/set Jogador align 20000',
+            exampleDesc: 'Define rank Cavaleiro',
+        },
+        {
+            cmd: '/set <nome> max_hp <valor>',
+            copy: '/set ',
+            aliases: ['/set <nome> max_sp <valor>'],
+            cat: 'character',
+            desc: 'Altera o HP máximo (ou SP máximo com max_sp) do jogador informado.',
+            example: '/set Jogador max_hp 30000',
+        },
+        {
+            cmd: '/setsk <id_skill> <nível>',
+            copy: '/setsk ',
+            cat: 'character',
+            desc: 'Define o nível de uma habilidade sua (20 = M1, 30 = G1, 59 = Perfeita/P).',
+            example: '/setsk 1 59',
+            exampleDesc: 'Coloca Corte Triplo em P',
+        },
+        {
+            cmd: '/setskillother <nome> <id_skill> <nível>',
+            copy: '/setskillother ',
+            cat: 'character',
+            desc: 'Altera o nível de uma habilidade específica para outro jogador.',
+            example: '/setskillother Jogador 4 59',
+            exampleDesc: 'Aura da Espada em P',
+        },
+        {
+            cmd: '/horse_level <nome> <nível>',
+            copy: '/horse_level ',
+            cat: 'character',
+            desc: 'Define o nível do cavalo de um jogador (1 = Iniciante, 11 = Armado, 21 = Militar).',
+            example: '/horse_level Jogador 21',
+            exampleDesc: 'Ativa Cavalo Militar',
+        },
+        {
+            cmd: '/horse_summon',
+            copy: '/horse_summon',
+            cat: 'character',
+            desc: 'Invoca imediatamente o seu cavalo ao seu lado sem precisar do livro de chamada.',
+        },
+        {
+            cmd: '/horse_ride',
+            copy: '/horse_ride',
+            cat: 'character',
+            desc: 'Invoca e monta automaticamente no seu cavalo em um único comando.',
+        },
+        {
+            cmd: '/poly <id_mob>',
+            copy: '/poly ',
+            cat: 'character',
+            desc: 'Transforma seu personagem na aparência de um monstro ou NPC. Use /poly 0 ou /poly 1 para voltar ao normal.',
+            example: '/poly 1093',
+            exampleDesc: 'Transforma no Ceifador da Morte',
+        },
+        {
+            cmd: '/mspd <0-1000>',
+            copy: '/mspd ',
+            cat: 'character',
+            desc: 'Aumenta temporariamente a velocidade de movimento do seu personagem.',
+            example: '/mspd 300',
+        },
+
+        // ── Teleporte & Mapas ─────────────────────────────────────────────────
+        {
+            cmd: '/warp <nome>',
+            copy: '/warp ',
+            cat: 'teleport',
+            desc: 'Teletransporta você imediatamente para a posição atual de outro jogador.',
+            example: '/warp Jogador',
+        },
+        {
+            cmd: '/warp <coord_x> <coord_y>',
+            copy: '/warp ',
+            cat: 'teleport',
+            desc: 'Teletransporta você para coordenadas globais (X e Y) exatas de qualquer mapa.',
+            example: '/warp 4693 9642',
+            exampleDesc: 'Vai para Vila 1 Shinsoo',
+        },
+        {
+            cmd: '/transfer <nome>',
+            copy: '/transfer ',
+            aliases: ['/t', '/tra'],
+            cat: 'teleport',
+            desc: 'Puxa e teletransporta o jogador informado diretamente para o seu lado.',
+            example: '/transfer Jogador',
+        },
+        {
+            cmd: '/goto <mapa>',
+            copy: '/goto ',
+            cat: 'teleport',
+            desc: 'Teletransporta para um mapa usando o nome interno ou índice do mapa.',
+            example: '/goto oxevent',
+        },
+        {
+            cmd: '/go a1',
+            copy: '/go a1',
+            aliases: ['/go a3'],
+            cat: 'teleport',
+            desc: 'Teleporta para a Vila 1 do Império Shinsoo (Vermelho). Use /go a3 para a Vila 2.',
+        },
+        {
+            cmd: '/go b1',
+            copy: '/go b1',
+            aliases: ['/go b3'],
+            cat: 'teleport',
+            desc: 'Teleporta para a Vila 1 do Império Chunjo (Amarelo). Use /go b3 para a Vila 2.',
+        },
+        {
+            cmd: '/go c1',
+            copy: '/go c1',
+            aliases: ['/go c3'],
+            cat: 'teleport',
+            desc: 'Teleporta para a Vila 1 do Império Jinno (Azul). Use /go c3 para a Vila 2.',
+        },
+        {
+            cmd: '/go d',
+            copy: '/go d',
+            aliases: ['/go f', '/go s', '/go t'],
+            cat: 'teleport',
+            desc: 'Atalhos para mapas neutros: /go d (Deserto), /go f (Terra de Fogo), /go s (Montanha Sohan) e /go t (Vale dos Orcs).',
+        },
+        {
+            cmd: '/go m',
+            copy: '/go m',
+            aliases: ['/go tr', '/go trent2', '/go ox'],
+            cat: 'teleport',
+            desc: 'Atalhos avançados: /go m (Templo Hwang), /go tr (Floresta), /go trent2 (Bosque Vermelho) e /go ox (Arena OX).',
+        },
+
+        // ── Mobs, Bosses & Clima ──────────────────────────────────────────────
+        {
+            cmd: '/m <id_mob> [qtd]',
+            copy: '/m ',
+            aliases: ['/mob'],
+            cat: 'mobs',
+            desc: 'Invoca um monstro, boss, Pedra Metin ou NPC na sua frente. Informe a quantidade para múltiplos spawns.',
+            example: '/m 8027 3',
+            exampleDesc: 'Invoca 3 Metins Jeon-Un',
+        },
+        {
+            cmd: '/ma <id_mob> [qtd]',
+            copy: '/ma ',
+            cat: 'mobs',
+            desc: 'Invoca uma versão agressiva do monstro que ataca jogadores automaticamente ao avistá-los.',
+            example: '/ma 1093 1',
+        },
+        {
+            cmd: '/mc <id_mob> [qtd]',
+            copy: '/mc ',
+            cat: 'mobs',
+            desc: 'Invoca um monstro em modo passivo (não agressivo), útil para testes e eventos controlados.',
+        },
+        {
+            cmd: '/mm <id_mob> [qtd]',
+            copy: '/mm ',
+            cat: 'mobs',
+            desc: 'Espalha o monstro ou Pedra Metin em posições aleatórias pelo mapa atual (ideal para eventos de caça).',
+            example: '/mm 8027 15',
+            exampleDesc: 'Espalha 15 Metins no mapa',
+        },
+        {
+            cmd: '/purge',
+            copy: '/purge',
+            aliases: ['/p'],
+            cat: 'mobs',
+            desc: 'Remove monstros e Metins nas proximidades do seu personagem sem conceder EXP ou drops.',
+            quick: true,
+            quickLabel: 'Limpar mobs perto',
+        },
+        {
+            cmd: '/purge all',
+            copy: '/purge all',
+            cat: 'mobs',
+            desc: 'Limpa todos os monstros e NPCs da área ampla do mapa atual de uma só vez.',
+            danger: true,
+        },
+        {
+            cmd: '/weak',
+            copy: '/weak',
+            aliases: ['/weak all'],
+            cat: 'mobs',
+            desc: 'Reduz o HP dos monstros ao seu redor para 1 ponto de vida (com "all", aplica no mapa inteiro).',
+        },
+        {
+            cmd: '/pull all',
+            copy: '/pull all',
+            cat: 'mobs',
+            desc: 'Atrai todos os monstros próximos diretamente até a sua posição atual.',
+        },
+        {
+            cmd: '/regen',
+            copy: '/regen',
+            cat: 'mobs',
+            desc: 'Força o respawn/regeneração imediata dos grupos de monstros configurados no mapa atual.',
+        },
+        {
+            cmd: '/x <1|2>',
+            copy: '/x 1',
+            aliases: ['/x1', '/x2'],
+            cat: 'mobs',
+            desc: 'Altera o ciclo de iluminação do servidor: 1 ativa modo Noite e 2 retorna para Dia.',
+            example: '/x 1',
+            exampleDesc: 'Ativa modo Noite',
+        },
+        {
+            cmd: '/xmas_snow <0|1>',
+            copy: '/xmas_snow 1',
+            cat: 'mobs',
+            desc: 'Ativa (1) ou desativa (0) o efeito climático de neve caindo em todo o servidor.',
+            example: '/xmas_snow 1',
+            exampleDesc: 'Liga a neve no servidor',
+        },
+
+        // ── Moderação & Avisos ────────────────────────────────────────────────
+        {
+            cmd: '/n <mensagem>',
+            copy: '/n ',
+            aliases: ['/notice'],
+            cat: 'moderation',
+            desc: 'Envia um aviso global no chat/topo da tela visível para todos os jogadores online no servidor.',
+            example: '/n Evento Metin começando no Deserto!',
+        },
+        {
+            cmd: '/b <mensagem>',
+            copy: '/b ',
+            aliases: ['/big_notice'],
+            cat: 'moderation',
+            desc: 'Exibe um anúncio destacado em banner grande no centro da tela para todos os jogadores.',
+            example: '/b Manutenção programada em 10 minutos.',
+        },
+        {
+            cmd: '/notice_map <mensagem>',
+            copy: '/notice_map ',
+            cat: 'moderation',
+            desc: 'Envia um aviso restrito apenas aos jogadores que estão no mesmo mapa que você.',
+        },
+        {
+            cmd: '/who',
+            copy: '/who',
+            aliases: ['/w'],
+            cat: 'moderation',
+            desc: 'Mostra o total de jogadores online no servidor, dividido por Império (Shinsoo, Chunjo e Jinno).',
+            quick: true,
+            quickLabel: 'Jogadores online',
+        },
+        {
+            cmd: '/u',
+            copy: '/u',
+            aliases: ['/user'],
+            cat: 'moderation',
+            desc: 'Lista os nomes e quantidade de jogadores online presentes especificamente no mapa atual.',
+        },
+        {
+            cmd: '/block_chat <nome> <tempo>',
+            copy: '/block_chat ',
+            cat: 'moderation',
+            desc: 'Silencia (muta) o chat de um jogador pelo período informado (use segundos ou sufixos como 30m, 1h).',
+            example: '/block_chat Jogador 1h',
+            exampleDesc: 'Silencia por 1 hora',
+        },
+        {
+            cmd: '/block_chat_list',
+            copy: '/block_chat_list',
+            cat: 'moderation',
+            desc: 'Exibe a lista de todos os jogadores que estão atualmente com o chat silenciado.',
+        },
+        {
+            cmd: '/dc <nome>',
+            copy: '/dc ',
+            cat: 'moderation',
+            desc: 'Desconecta (kicka) imediatamente o jogador especificado do servidor.',
+            example: '/dc Jogador',
+            danger: true,
+        },
+        {
+            cmd: '/kill <nome>',
+            copy: '/kill ',
+            cat: 'moderation',
+            desc: 'Mata instantaneamente o personagem do jogador informado.',
+            example: '/kill Jogador',
+            danger: true,
+        },
+        {
+            cmd: '/stun <nome>',
+            copy: '/stun ',
+            aliases: ['/slow <nome>'],
+            cat: 'moderation',
+            desc: 'Aplica atordoamento (/stun) ou lentidão (/slow) no jogador alvo.',
+            example: '/stun Jogador',
+        },
+
+        // ── Servidor & Guildas ────────────────────────────────────────────────
+        {
+            cmd: '/reload a',
+            copy: '/reload a',
+            cat: 'server',
+            desc: 'Recarrega a tabela de contas/privilégios de GM em tempo real sem precisar reiniciar o servidor.',
+            quick: true,
+            quickLabel: 'Recarregar GMs',
+        },
+        {
+            cmd: '/reload p',
+            copy: '/reload p',
+            cat: 'server',
+            desc: 'Recarrega tabelas de banco de dados (item_proto, mob_proto e shops) dinamicamente.',
+        },
+        {
+            cmd: '/reload q',
+            copy: '/reload q',
+            cat: 'server',
+            desc: 'Recarrega todas as quests e scripts de NPCs sem desconectar os jogadores.',
+        },
+        {
+            cmd: '/gwlist',
+            copy: '/gwlist',
+            cat: 'server',
+            desc: 'Lista todas as guerras de guildas em andamento com seus respectivos IDs.',
+        },
+        {
+            cmd: '/gwstop <id_guerra>',
+            copy: '/gwstop ',
+            aliases: ['/gwcancel'],
+            cat: 'server',
+            desc: 'Encerra uma guerra de guilda específica pelo ID (ou cancela todas com /gwcancel).',
+        },
+        {
+            cmd: '/shutdown',
+            copy: '/shutdown',
+            cat: 'server',
+            desc: 'Inicia o desligamento seguro do servidor (desconecta jogadores e salva dados antes de fechar os núcleos).',
+            danger: true,
+        },
+    ];
+
+    function formatCommandSyntax(cmd) {
+        return escapeHtml(cmd)
+            .replace(/&lt;[^&]+&gt;/g, m => `<span class="param-req">${m}</span>`)
+            .replace(/\[[^\]]+\]/g, m => `<span class="param-opt">${m}</span>`);
+    }
+
+    let activeGmCategory = 'all';
+    let activeGmQuery = '';
+    let activeGmRawQuery = '';
+    const gmFilterButtons = [];
+    const indexedGmCards = [];
+
+    // Preencher badges das abas principais
+    if (tabItemsBadge) tabItemsBadge.textContent = indexedItems.length.toLocaleString('pt-BR');
+    if (tabGmBadge) tabGmBadge.textContent = GM_COMMANDS.length;
+
+    // 1. Renderizar barra de Acesso Rápido
+    if (gmQuickChips) {
+        const quickFrag = document.createDocumentFragment();
+        GM_COMMANDS.filter(c => c.quick).forEach(c => {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'gm-quick-chip';
+            chip.dataset.copy = c.copy;
+            chip.innerHTML = `<code>${escapeHtml(c.copy)}</code><span>${escapeHtml(c.quickLabel || '')}</span>`;
+            quickFrag.appendChild(chip);
+        });
+        gmQuickChips.appendChild(quickFrag);
+
+        gmQuickChips.addEventListener('click', async (e) => {
+            const chip = e.target.closest('.gm-quick-chip');
+            if (!chip) return;
+            const text = chip.dataset.copy;
+            if (await copyToClipboard(text)) {
+                flashCopiedElement(chip);
+                showToast('Comando ', text.trim(), ' copiado!');
+            }
+        });
+    }
+
+    // 2. Renderizar botões de filtro GM
+    if (gmFilterBar) {
+        GM_CATEGORIES.forEach(cat => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'filter-btn' + (cat.id === 'all' ? ' active' : '');
+            btn.dataset.gmFilter = cat.id;
+            btn.setAttribute('role', 'tab');
+            btn.setAttribute('aria-selected', cat.id === 'all' ? 'true' : 'false');
+            btn.innerHTML = `<span class="filter-icon">${cat.icon}</span><span class="filter-label">${cat.label}</span>`;
+            btn.addEventListener('click', () => applyGmFilter(cat.id));
+            gmFilterBar.appendChild(btn);
+            gmFilterButtons.push(btn);
+        });
+    }
+
+    // 3. Renderizar cards de comandos GM
+    if (gmGrid) {
+        const gmFrag = document.createDocumentFragment();
+
+        GM_COMMANDS.forEach(item => {
+            const catInfo = GM_CATEGORY_MAP[item.cat];
+            const card = document.createElement('article');
+            card.className = 'gm-card' + (item.danger ? ' gm-card-danger' : '');
+            card.dataset.copy = item.copy;
+
+            const aliasesHtml = item.aliases && item.aliases.length
+                ? `<div class="gm-aliases"><span>Alternativa:</span> ${item.aliases.map(a => `<code>${escapeHtml(a)}</code>`).join(' ')}</div>`
+                : '';
+
+            const exampleHtml = item.example
+                ? `<div class="gm-example">
+                        <span class="gm-example-label">Exemplo:</span>
+                        <button type="button" class="gm-example-code" data-copy-text="${escapeHtml(item.example)}" title="Clique para copiar este exemplo">
+                            <code>${escapeHtml(item.example)}</code>
+                        </button>
+                        ${item.exampleDesc ? `<span class="gm-example-desc">— ${escapeHtml(item.exampleDesc)}</span>` : ''}
+                   </div>`
+                : '';
+
+            const dangerBadge = item.danger
+                ? `<span class="gm-danger-badge" title="Comando de alto impacto">⚠ Cuidado</span>`
+                : '';
+
+            card.innerHTML = `
+                <div class="gm-card-top">
+                    <span class="gm-cat-tag">${catInfo.icon} ${escapeHtml(catInfo.label)}</span>
+                    ${dangerBadge}
+                </div>
+                <div class="gm-cmd-row">
+                    <button type="button" class="gm-cmd-box" data-copy-text="${escapeHtml(item.copy)}" title="Clique para copiar o comando">
+                        <code class="gm-cmd-syntax">${formatCommandSyntax(item.cmd)}</code>
+                    </button>
+                    <button type="button" class="gm-copy-btn" data-copy-text="${escapeHtml(item.copy)}" aria-label="Copiar comando ${escapeHtml(item.copy.trim())}">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
+                            <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+                        </svg>
+                        <span>Copiar</span>
+                    </button>
+                </div>
+                <p class="gm-card-desc">${escapeHtml(item.desc)}</p>
+                ${aliasesHtml}
+                ${exampleHtml}
+            `;
+
+            gmFrag.appendChild(card);
+
+            const searchBlob = normalizeText([
+                item.cmd,
+                item.copy,
+                ...(item.aliases || []),
+                item.desc,
+                item.example || '',
+                item.exampleDesc || '',
+                catInfo.label,
+            ].join(' '));
+
+            indexedGmCards.push({
+                el: card,
+                cat: item.cat,
+                searchBlob,
+                isHidden: false,
+            });
+        });
+
+        gmGrid.appendChild(gmFrag);
+
+        // Delegação de clique para copiar comando ou exemplo
+        gmGrid.addEventListener('click', async (e) => {
+            const copyTrigger = e.target.closest('[data-copy-text]');
+            if (!copyTrigger) return;
+            const text = copyTrigger.dataset.copyText;
+            const card = copyTrigger.closest('.gm-card');
+            if (await copyToClipboard(text)) {
+                flashCopiedElement(card);
+                showToast('Comando ', text.trim(), ' copiado!');
+            }
+        });
+    }
+
+    function updateGmCount(visibleCount) {
+        if (activeMainTab !== 'gm') return;
+        const label = visibleCount === 1 ? 'Comando GM' : 'Comandos GM';
+        if (activeGmCategory === 'all' && !activeGmRawQuery) {
+            imageCount.textContent = `${visibleCount} ${label}  ·  Clique para copiar`;
+        } else if (activeGmCategory !== 'all') {
+            const cat = GM_CATEGORY_MAP[activeGmCategory];
+            imageCount.textContent = `${visibleCount} ${label}  ·  ${cat.icon} ${cat.label}`;
+        } else {
+            imageCount.textContent = `${visibleCount} ${label} encontrados`;
+        }
+    }
+
+    function updateGmVisibility() {
+        let visibleCount = 0;
+        const hasQuery = activeGmQuery.length > 0;
+
+        for (let i = 0; i < indexedGmCards.length; i++) {
+            const item = indexedGmCards[i];
+            const matchesCat = activeGmCategory === 'all' || item.cat === activeGmCategory;
+            const matchesQuery = !hasQuery || item.searchBlob.includes(activeGmQuery);
+            const shouldHide = !(matchesCat && matchesQuery);
+
+            if (item.isHidden !== shouldHide) {
+                item.isHidden = shouldHide;
+                item.el.classList.toggle('filtered-out', shouldHide);
+            }
+            if (!shouldHide) visibleCount++;
+        }
+
+        updateGmCount(visibleCount);
+
+        if (gmEmptyState) {
+            const isEmpty = visibleCount === 0;
+            gmEmptyState.classList.toggle('hidden', !isEmpty);
+            if (isEmpty && gmEmptyMessage) {
+                gmEmptyMessage.textContent = activeGmRawQuery
+                    ? `Nenhum comando encontrado para "${activeGmRawQuery}".`
+                    : 'Nenhum comando encontrado nesta categoria.';
+            }
+        }
+    }
+
+    function applyGmFilter(catId) {
+        if (catId === activeGmCategory || !GM_CATEGORY_MAP[catId]) return;
+        activeGmCategory = catId;
+
+        gmFilterButtons.forEach(btn => {
+            const isActive = btn.dataset.gmFilter === catId;
+            btn.classList.toggle('active', isActive);
+            btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        });
+
+        updateGmVisibility();
+    }
+
+    function clearGmSearch(resetCategory = false) {
+        if (gmSearchInput) gmSearchInput.value = '';
+        if (gmSearchClear) gmSearchClear.classList.add('hidden');
+        activeGmRawQuery = '';
+        activeGmQuery = '';
+        if (resetCategory && activeGmCategory !== 'all') {
+            applyGmFilter('all');
+        } else {
+            updateGmVisibility();
+        }
+        if (gmSearchInput) gmSearchInput.focus();
+    }
+
+    if (gmSearchInput) {
+        gmSearchInput.addEventListener('input', () => {
+            const raw = gmSearchInput.value;
+            if (gmSearchClear) gmSearchClear.classList.toggle('hidden', raw === '');
+            activeGmRawQuery = raw.trim();
+            activeGmQuery = normalizeText(activeGmRawQuery);
+            updateGmVisibility();
+        });
+
+        gmSearchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && gmSearchInput.value !== '') {
+                e.preventDefault();
+                clearGmSearch(false);
+            }
+        });
+    }
+
+    if (gmSearchClear) {
+        gmSearchClear.addEventListener('click', () => clearGmSearch(false));
+    }
+
+    if (gmEmptyReset) {
+        gmEmptyReset.addEventListener('click', () => clearGmSearch(true));
+    }
+
+    // ── Alternância entre Abas Principais (Itens ↔ Comandos GM) ───────────────
+    function switchMainTab(tabName, updateUrl = true) {
+        if (tabName !== 'items' && tabName !== 'gm') return;
+        activeMainTab = tabName;
+
+        const isItems = tabName === 'items';
+        if (tabItemsBtn) {
+            tabItemsBtn.classList.toggle('active', isItems);
+            tabItemsBtn.setAttribute('aria-selected', isItems ? 'true' : 'false');
+        }
+        if (tabGmBtn) {
+            tabGmBtn.classList.toggle('active', !isItems);
+            tabGmBtn.setAttribute('aria-selected', !isItems ? 'true' : 'false');
+        }
+        if (panelItems) panelItems.classList.toggle('hidden', !isItems);
+        if (panelGm) panelGm.classList.toggle('hidden', isItems);
+
+        // Ocultar tooltip de item ao mudar de aba
+        tooltip.classList.add('hidden');
+
+        if (isItems) {
+            updateCount(activeFilter, lastItemsVisibleCount || indexedItems.length);
+            if (updateUrl) {
+                history.replaceState(null, '', activeFilter === 'all' ? ' ' : `#${activeFilter}`);
+            }
+        } else {
+            updateGmVisibility();
+            if (updateUrl) {
+                history.replaceState(null, '', '#gm');
+            }
+        }
+    }
+
+    if (tabItemsBtn) tabItemsBtn.addEventListener('click', () => switchMainTab('items'));
+    if (tabGmBtn) tabGmBtn.addEventListener('click', () => switchMainTab('gm'));
+
+    // ── Restaurar aba ou filtro da URL (hash) ─────────────────────────────────
     const hashFilter = location.hash.replace('#', '');
-    if (hashFilter && CATEGORY_MAP[hashFilter]) {
-        // Pequeno timeout para garantir que o DOM está pronto
+    if (hashFilter === 'gm') {
+        switchMainTab('gm', false);
+    } else if (hashFilter && CATEGORY_MAP[hashFilter]) {
         setTimeout(() => applyFilter(hashFilter), 0);
     }
 

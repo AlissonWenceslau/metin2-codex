@@ -15,56 +15,137 @@
 <body>
     <header class="glass-header">
         <div class="header-content">
-            <h1>Itens Metin2</h1>
+            <div class="header-brand">
+                <h1>Itens Metin2</h1>
+            </div>
+            <div class="main-tabs" role="tablist" aria-label="Seções principais">
+                <button type="button" id="tab-items" class="main-tab active" role="tab" aria-selected="true" aria-controls="panel-items" data-tab="items">
+                    <span class="main-tab-icon" aria-hidden="true">⚔️</span>
+                    <span>Itens</span>
+                    <span class="main-tab-badge" id="tab-items-badge">—</span>
+                </button>
+                <button type="button" id="tab-gm" class="main-tab" role="tab" aria-selected="false" aria-controls="panel-gm" data-tab="gm">
+                    <span class="main-tab-icon" aria-hidden="true">👑</span>
+                    <span>Comandos GM</span>
+                    <span class="main-tab-badge" id="tab-gm-badge">—</span>
+                </button>
+            </div>
             <p id="image-count">Carregando...</p>
         </div>
     </header>
 
-    <!-- Search Bar -->
-    <section class="search-container" aria-label="Buscar itens">
-        <div class="search-wrapper">
-            <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <!-- ═══ TAB 1: CATÁLOGO DE ITENS ═══ -->
+    <div id="panel-items" class="tab-panel" role="tabpanel" aria-labelledby="tab-items">
+        <!-- Search Bar -->
+        <section class="search-container" aria-label="Buscar itens">
+            <div class="search-wrapper">
+                <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"/>
+                    <path d="m21 21-4.3-4.3"/>
+                </svg>
+                <input
+                    type="search"
+                    id="search-input"
+                    class="search-input"
+                    placeholder="Buscar por nome ou ID..."
+                    autocomplete="off"
+                    spellcheck="false"
+                    aria-label="Buscar itens por nome ou ID"
+                >
+                <button type="button" id="search-clear" class="search-clear hidden" aria-label="Limpar busca">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 6 6 18"/>
+                        <path d="m6 6 12 12"/>
+                    </svg>
+                </button>
+            </div>
+        </section>
+
+        <!-- Filter Bar — populated by main.js -->
+        <nav class="filter-bar" id="filter-bar" role="tablist" aria-label="Filtrar por categoria">
+        </nav>
+
+        <main class="gallery-container" id="gallery">
+            <!-- Images will be injected here via JS -->
+        </main>
+
+        <!-- Empty Search / Filter State -->
+        <div id="empty-state" class="empty-state hidden" role="status" aria-live="polite">
+            <svg class="empty-state-icon" xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="8"/>
                 <path d="m21 21-4.3-4.3"/>
+                <path d="m8.5 8.5 5 5"/>
+                <path d="m13.5 8.5-5 5"/>
             </svg>
-            <input
-                type="search"
-                id="search-input"
-                class="search-input"
-                placeholder="Buscar por nome ou ID..."
-                autocomplete="off"
-                spellcheck="false"
-                aria-label="Buscar itens por nome ou ID"
-            >
-            <button type="button" id="search-clear" class="search-clear hidden" aria-label="Limpar busca">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M18 6 6 18"/>
-                    <path d="m6 6 12 12"/>
+            <p id="empty-state-message" class="empty-state-message">Nenhum item encontrado.</p>
+            <p id="empty-state-hint" class="empty-state-hint"></p>
+            <button type="button" id="empty-state-reset" class="empty-state-reset">Limpar busca</button>
+        </div>
+    </div>
+
+    <!-- ═══ TAB 2: COMANDOS DE GM ═══ -->
+    <section id="panel-gm" class="tab-panel gm-panel hidden" role="tabpanel" aria-labelledby="tab-gm">
+        <div class="gm-hero">
+            <div class="gm-hero-text">
+                <h2>Grimório de Comandos GM</h2>
+                <p>Consulte a sintaxe e clique em qualquer comando para copiar direto para o chat do jogo.</p>
+            </div>
+            <div class="gm-syntax-legend" aria-label="Legenda de sintaxe">
+                <span class="legend-chip"><code class="param-req">&lt;obrigatório&gt;</code></span>
+                <span class="legend-chip"><code class="param-opt">[opcional]</code></span>
+            </div>
+        </div>
+
+        <!-- Acesso Rápido (comandos mais usados) -->
+        <div class="gm-quick-bar" aria-label="Comandos mais usados">
+            <span class="gm-quick-label">⚡ Mais usados:</span>
+            <div class="gm-quick-chips" id="gm-quick-chips"></div>
+        </div>
+
+        <!-- Busca de Comandos GM -->
+        <div class="gm-controls">
+            <div class="search-wrapper gm-search-wrapper">
+                <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"/>
+                    <path d="m21 21-4.3-4.3"/>
                 </svg>
-            </button>
+                <input
+                    type="search"
+                    id="gm-search-input"
+                    class="search-input"
+                    placeholder="Buscar comando (/i, /warp, yang, cavalo, neve...)"
+                    autocomplete="off"
+                    spellcheck="false"
+                    aria-label="Buscar comandos de GM"
+                >
+                <button type="button" id="gm-search-clear" class="search-clear hidden" aria-label="Limpar busca de comandos">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 6 6 18"/>
+                        <path d="m6 6 12 12"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Filtros de categoria GM -->
+        <nav class="filter-bar gm-filter-bar" id="gm-filter-bar" role="tablist" aria-label="Filtrar comandos GM por categoria"></nav>
+
+        <!-- Grid de Cards de Comandos GM -->
+        <div class="gm-grid" id="gm-grid"></div>
+
+        <!-- Estado vazio GM -->
+        <div id="gm-empty-state" class="empty-state hidden" role="status" aria-live="polite">
+            <svg class="empty-state-icon" xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/>
+                <path d="m21 21-4.3-4.3"/>
+                <path d="m8.5 8.5 5 5"/>
+                <path d="m13.5 8.5-5 5"/>
+            </svg>
+            <p id="gm-empty-message" class="empty-state-message">Nenhum comando encontrado.</p>
+            <p class="empty-state-hint">Tente buscar pelo comando (ex.: /warp, /m) ou por palavras como yang, cavalo, neve ou silenciar.</p>
+            <button type="button" id="gm-empty-reset" class="empty-state-reset">Limpar busca</button>
         </div>
     </section>
-
-    <!-- Filter Bar — populated by main.js -->
-    <nav class="filter-bar" id="filter-bar" role="tablist" aria-label="Filtrar por categoria">
-    </nav>
-
-    <main class="gallery-container" id="gallery">
-        <!-- Images will be injected here via JS -->
-    </main>
-
-    <!-- Empty Search / Filter State -->
-    <div id="empty-state" class="empty-state hidden" role="status" aria-live="polite">
-        <svg class="empty-state-icon" xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="8"/>
-            <path d="m21 21-4.3-4.3"/>
-            <path d="m8.5 8.5 5 5"/>
-            <path d="m13.5 8.5-5 5"/>
-        </svg>
-        <p id="empty-state-message" class="empty-state-message">Nenhum item encontrado.</p>
-        <p id="empty-state-hint" class="empty-state-hint"></p>
-        <button type="button" id="empty-state-reset" class="empty-state-reset">Limpar busca</button>
-    </div>
 
     <!-- Custom Tooltip -->
     <div id="custom-tooltip" class="tooltip hidden"></div>
