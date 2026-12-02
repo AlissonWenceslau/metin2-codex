@@ -92,8 +92,8 @@ body {
     font-weight: 600;
     cursor: pointer;
     transition: background 0.2s ease, color 0.2s ease,
-                border-color 0.2s ease, box-shadow 0.2s ease,
-                transform 0.15s ease;
+        border-color 0.2s ease, box-shadow 0.2s ease,
+        transform 0.15s ease;
     white-space: nowrap;
     user-select: none;
 }
@@ -165,6 +165,25 @@ body {
     z-index: 10;
 }
 
+.gallery-item:active {
+    transform: scale(0.97);
+}
+
+.gallery-item:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+}
+
+.gallery-item.copied {
+    border-color: #10b981;
+    box-shadow: 0 0 0 1px #10b981, 0 0 18px rgba(16, 185, 129, 0.35);
+    background-color: rgba(16, 185, 129, 0.12);
+}
+
+.gallery-item.copied .item-label {
+    color: #34d399;
+}
+
 .gallery-item img {
     width: 64px;
     height: 64px;
@@ -215,8 +234,15 @@ body {
 
 /* Animação suave de entrada ao trocar de filtro */
 @keyframes fadeInCard {
-    from { opacity: 0; transform: scale(0.92); }
-    to   { opacity: 1; transform: scale(1); }
+    from {
+        opacity: 0;
+        transform: scale(0.92);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
 }
 
 .gallery-item:not(.filtered-out) {
@@ -261,9 +287,72 @@ body {
     letter-spacing: 0.04em;
 }
 
+.tooltip-hint {
+    color: var(--accent-color);
+    font-size: 0.68rem;
+    font-weight: 500;
+    margin-top: 2px;
+    opacity: 0.85;
+}
+
 .tooltip.hidden {
     opacity: 0;
     transform: scale(0.95);
+}
+
+/* Copy Toast Notification */
+.copy-toast {
+    position: fixed;
+    bottom: 1.75rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(0);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.65rem 1.25rem;
+    border-radius: 9999px;
+    background: rgba(15, 23, 42, 0.92);
+    color: #f1f5f9;
+    font-size: 0.875rem;
+    font-weight: 500;
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 18px rgba(16, 185, 129, 0.2);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    z-index: 1100;
+    pointer-events: none;
+    max-width: min(90vw, 420px);
+    transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.copy-toast-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 50%;
+    background: rgba(16, 185, 129, 0.2);
+    color: #34d399;
+    font-size: 0.75rem;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.copy-toast-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.copy-toast-id {
+    color: #34d399;
+    font-weight: 700;
+}
+
+.copy-toast.hidden {
+    opacity: 0;
+    transform: translateX(-50%) translateY(14px);
 }
 
 /* Back to Top Button */
@@ -287,7 +376,8 @@ body {
 }
 
 .back-to-top:hover {
-    background-color: #0284c7; /* slightly darker blue */
+    background-color: #0284c7;
+    /* slightly darker blue */
     transform: translateY(-3px);
 }
 
@@ -299,6 +389,7 @@ body {
 
 /* ── Responsive: Tablet e Mobile (≤ 768px) ─────────────────────── */
 @media (max-width: 768px) {
+
     /* Header compacto em linha — elimina o gap enorme */
     .glass-header {
         padding: 0.6rem 0.75rem;
@@ -334,8 +425,10 @@ body {
         margin-top: 0.4rem;
         padding: 0.4rem 0.75rem;
         gap: 0.35rem;
-        flex-wrap: wrap;          /* quebra em múltiplas linhas */
-        overflow-x: unset;        /* sem scroll horizontal */
+        flex-wrap: wrap;
+        /* quebra em múltiplas linhas */
+        overflow-x: unset;
+        /* sem scroll horizontal */
         justify-content: flex-start;
     }
 
@@ -388,12 +481,20 @@ body {
     .gallery-item:hover {
         transform: none;
     }
+
+    .copy-toast {
+        bottom: 1.25rem;
+        padding: 0.5rem 0.95rem;
+        font-size: 0.78rem;
+        max-width: calc(100vw - 6.5rem);
+    }
 }
 
 /* ── Responsive: Apenas telas muito estreitas (≤ 360px) ────────── */
 @media (max-width: 360px) {
     .header-content p {
-        display: none; /* esconde contador em telas minúsculas */
+        display: none;
+        /* esconde contador em telas minúsculas */
     }
 
     .gallery-container {
@@ -407,4 +508,3 @@ body {
         height: 40px;
     }
 }
-

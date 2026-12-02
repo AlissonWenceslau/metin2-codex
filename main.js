@@ -1,9 +1,10 @@
 document.addEventListener("DOMContentLoaded", () => {
-    const gallery      = document.getElementById("gallery");
-    const imageCount   = document.getElementById("image-count");
-    const tooltip      = document.getElementById("custom-tooltip");
+    const gallery = document.getElementById("gallery");
+    const imageCount = document.getElementById("image-count");
+    const tooltip = document.getElementById("custom-tooltip");
+    const copyToast    = document.getElementById("copy-toast");
     const backToTopBtn = document.getElementById("back-to-top");
-    const filterBar    = document.getElementById("filter-bar");
+    const filterBar = document.getElementById("filter-bar");
 
     if (typeof images === "undefined") {
         imageCount.textContent = "Erro ao carregar lista de imagens.";
@@ -12,15 +13,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // ── Definição das categorias ──────────────────────────────────────────────
     const CATEGORIES = [
-        { id: 'all',      label: 'Todos',          icon: '🗂️',  types: null },
-        { id: 'weapon',   label: 'Armas',           icon: '⚔️',  types: [1, 19] },
-        { id: 'armor',    label: 'Armaduras',       icon: '🛡️',  types: [2, 20] },
-        { id: 'use',      label: 'Usáveis',         icon: '🧪',  types: [3, 4, 16] },
-        { id: 'material', label: 'Materiais',       icon: '🪨',  types: [5, 14] },
-        { id: 'quest',    label: 'Missão',          icon: '📜',  types: [18, 24] },
-        { id: 'pet',      label: 'Pets',            icon: '🐾',  types: [28, 27, 29] },
-        { id: 'special',  label: 'Especial',        icon: '✨',  types: [6, 23, 34, 35, 36, 37] },
-        { id: 'other',    label: 'Outros',          icon: '📦',  types: [0, 8, 10, 12, 13, 15, 21, 22] },
+        { id: 'all', label: 'Todos', icon: '🗂️', types: null },
+        { id: 'weapon', label: 'Armas', icon: '⚔️', types: [1, 19] },
+        { id: 'armor', label: 'Armaduras', icon: '🛡️', types: [2, 20] },
+        { id: 'use', label: 'Usáveis', icon: '🧪', types: [3, 4, 16] },
+        { id: 'material', label: 'Materiais', icon: '🪨', types: [5, 14] },
+        { id: 'quest', label: 'Missão', icon: '📜', types: [18, 24] },
+        { id: 'pet', label: 'Pets', icon: '🐾', types: [28, 27, 29] },
+        { id: 'special', label: 'Especial', icon: '✨', types: [6, 23, 34, 35, 36, 37] },
+        { id: 'other', label: 'Outros', icon: '📦', types: [0, 8, 10, 12, 13, 15, 21, 22] },
     ];
 
     // ── Gerar botões da barra de filtro ───────────────────────────────────────
@@ -28,7 +29,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     CATEGORIES.forEach(cat => {
         const btn = document.createElement('button');
-        btn.className     = 'filter-btn' + (cat.id === 'all' ? ' active' : '');
+        btn.className = 'filter-btn' + (cat.id === 'all' ? ' active' : '');
         btn.dataset.filter = cat.id;
         btn.setAttribute('role', 'tab');
         btn.setAttribute('aria-selected', cat.id === 'all' ? 'true' : 'false');
@@ -46,7 +47,7 @@ document.addEventListener("DOMContentLoaded", () => {
     images.forEach(filename => {
         if (!filename.match(/\.(png|jpe?g|webp|gif)$/i)) return;
 
-        const id        = filename.substring(0, filename.lastIndexOf('.'));
+        const id = filename.substring(0, filename.lastIndexOf('.'));
         const displayId = !isNaN(id) && id.trim() !== '' ? parseInt(id, 10) : id;
 
         // Nome e tipo do item
@@ -59,25 +60,29 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (itemName) namedCount++;
 
-        const cardLabel  = itemName || `#${displayId}`;
+        const cardLabel = itemName || `#${displayId}`;
         const tooltipHtml = itemName
-            ? `<span class="tooltip-name">${itemName}</span><span class="tooltip-id">ID: ${displayId}</span>`
-            : `<span class="tooltip-id">ID: ${displayId}</span>`;
+            ? `<span class="tooltip-name">${itemName}</span><span class="tooltip-id">ID: ${displayId}</span><span class="tooltip-hint">Clique para copiar o ID</span>`
+            : `<span class="tooltip-id">ID: ${displayId}</span><span class="tooltip-hint">Clique para copiar o ID</span>`;
 
         // Criar card
         const itemDiv = document.createElement('div');
-        itemDiv.className    = 'gallery-item';
-        itemDiv.dataset.id   = displayId;
+        itemDiv.className = 'gallery-item';
+        itemDiv.dataset.id = displayId;
+        itemDiv.dataset.name = itemName || '';
         itemDiv.dataset.type = itemType !== null ? itemType : 'unknown';
+        itemDiv.tabIndex     = 0;
+        itemDiv.setAttribute('role', 'button');
+        itemDiv.setAttribute('aria-label', itemName ? `Copiar ID ${displayId} (${itemName})` : `Copiar ID ${displayId}`);
         if (!itemName) itemDiv.classList.add('no-name');
 
         const img = document.createElement('img');
-        img.src     = `img/${filename}`;
-        img.alt     = itemName ? `${itemName} (ID: ${displayId})` : `Item ${displayId}`;
+        img.src = `img/${filename}`;
+        img.alt = itemName ? `${itemName} (ID: ${displayId})` : `Item ${displayId}`;
         img.loading = 'lazy';
 
         const nameLabel = document.createElement('span');
-        nameLabel.className   = 'item-label';
+        nameLabel.className = 'item-label';
         nameLabel.textContent = cardLabel;
 
         itemDiv.appendChild(img);
@@ -91,7 +96,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
         itemDiv.addEventListener('mousemove', (e) => {
             tooltip.style.left = `${e.clientX + 15}px`;
-            tooltip.style.top  = `${e.clientY + 15}px`;
+            tooltip.style.top = `${e.clientY + 15}px`;
         });
         itemDiv.addEventListener('mouseleave', () => {
             tooltip.classList.add('hidden');
@@ -101,14 +106,110 @@ document.addEventListener("DOMContentLoaded", () => {
     gallery.appendChild(fragment);
     updateCount('all');
 
+    // ── Copiar ID ao clicar no item ───────────────────────────────────────────
+    let toastTimer = null;
+
+    function fallbackCopyToClipboard(text) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        textarea.style.pointerEvents = 'none';
+        document.body.appendChild(textarea);
+        textarea.select();
+        let success = false;
+        try {
+            success = document.execCommand('copy');
+        } catch {
+            success = false;
+        }
+        document.body.removeChild(textarea);
+        return success;
+    }
+
+    async function copyToClipboard(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+            try {
+                await navigator.clipboard.writeText(text);
+                return true;
+            } catch {
+                return fallbackCopyToClipboard(text);
+            }
+        }
+        return fallbackCopyToClipboard(text);
+    }
+
+    function showCopyFeedback(itemEl, id, itemName) {
+        // Destaque visual breve no card clicado
+        itemEl.classList.remove('copied');
+        void itemEl.offsetWidth; // reinicia transição/estado em cliques repetidos
+        itemEl.classList.add('copied');
+
+        clearTimeout(itemEl._copiedTimer);
+        itemEl._copiedTimer = setTimeout(() => {
+            itemEl.classList.remove('copied');
+        }, 600);
+
+        // Atualizar e exibir toast
+        if (!copyToast) return;
+        copyToast.replaceChildren();
+
+        const iconSpan = document.createElement('span');
+        iconSpan.className = 'copy-toast-icon';
+        iconSpan.textContent = '✓';
+        iconSpan.setAttribute('aria-hidden', 'true');
+
+        const msgSpan = document.createElement('span');
+        msgSpan.className = 'copy-toast-text';
+
+        const prefix = document.createTextNode('ID ');
+        const idStrong = document.createElement('strong');
+        idStrong.className = 'copy-toast-id';
+        idStrong.textContent = id;
+        const suffix = document.createTextNode(itemName ? ` (${itemName}) copiado!` : ' copiado!');
+
+        msgSpan.append(prefix, idStrong, suffix);
+        copyToast.append(iconSpan, msgSpan);
+
+        copyToast.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+            copyToast.classList.add('hidden');
+        }, 1800);
+    }
+
+    async function handleItemSelect(itemEl) {
+        const id = itemEl.dataset.id;
+        if (!id) return;
+        const copied = await copyToClipboard(id);
+        if (copied) {
+            showCopyFeedback(itemEl, id, itemEl.dataset.name);
+        }
+    }
+
+    gallery.addEventListener('click', (e) => {
+        const itemEl = e.target.closest('.gallery-item');
+        if (!itemEl || !gallery.contains(itemEl)) return;
+        handleItemSelect(itemEl);
+    });
+
+    gallery.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const itemEl = e.target.closest('.gallery-item');
+        if (!itemEl || !gallery.contains(itemEl)) return;
+        e.preventDefault();
+        handleItemSelect(itemEl);
+    });
+
     // ── Lógica de filtro ──────────────────────────────────────────────────────
     function applyFilter(categoryId) {
         if (categoryId === activeFilter) return;
         activeFilter = categoryId;
 
-        const category  = CATEGORIES.find(c => c.id === categoryId);
-        const allItems  = gallery.querySelectorAll('.gallery-item');
-        const allBtns   = filterBar.querySelectorAll('.filter-btn');
+        const category = CATEGORIES.find(c => c.id === categoryId);
+        const allItems = gallery.querySelectorAll('.gallery-item');
+        const allBtns = filterBar.querySelectorAll('.filter-btn');
 
         // Atualizar estado dos botões
         allBtns.forEach(btn => {
@@ -119,7 +220,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Mostrar/ocultar cards
         allItems.forEach(item => {
-            const type    = parseInt(item.dataset.type);
+            const type = parseInt(item.dataset.type);
             const visible = category.types === null || category.types.includes(type);
             item.classList.toggle('filtered-out', !visible);
         });
@@ -131,7 +232,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function updateCount(categoryId) {
-        const total   = gallery.querySelectorAll('.gallery-item').length;
+        const total = gallery.querySelectorAll('.gallery-item').length;
         const visible = gallery.querySelectorAll('.gallery-item:not(.filtered-out)').length;
         if (categoryId === 'all') {
             imageCount.textContent = `${total} Itens  ·  ${namedCount} nomeados`;
