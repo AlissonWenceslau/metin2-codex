@@ -12,13 +12,15 @@ document.addEventListener("DOMContentLoaded", () => {
     const emptyStateHint = document.getElementById("empty-state-hint");
     const emptyStateReset = document.getElementById("empty-state-reset");
 
-    // Elementos das abas principais e painel de Comandos GM
+    // Elementos das abas principais, painel de Comandos GM e Calculadora de Flags
     const tabItemsBtn = document.getElementById("tab-items");
     const tabGmBtn = document.getElementById("tab-gm");
+    const tabFlagsBtn = document.getElementById("tab-flags");
     const tabItemsBadge = document.getElementById("tab-items-badge");
     const tabGmBadge = document.getElementById("tab-gm-badge");
     const panelItems = document.getElementById("panel-items");
     const panelGm = document.getElementById("panel-gm");
+    const panelFlags = document.getElementById("panel-flags");
     const gmQuickChips = document.getElementById("gm-quick-chips");
     const gmSearchInput = document.getElementById("gm-search-input");
     const gmSearchClear = document.getElementById("gm-search-clear");
@@ -27,6 +29,15 @@ document.addEventListener("DOMContentLoaded", () => {
     const gmEmptyState = document.getElementById("gm-empty-state");
     const gmEmptyMessage = document.getElementById("gm-empty-message");
     const gmEmptyReset = document.getElementById("gm-empty-reset");
+    const flagsGrid = document.getElementById("flags-grid");
+    const flagsPresets = document.getElementById("flags-presets");
+    const flagsCopyLinkBtn = document.getElementById("flags-copy-link");
+    const flagsResetAllBtn = document.getElementById("flags-reset-all");
+    const flagsGuideToggle = document.getElementById("flags-guide-toggle");
+    const flagsGuide = document.getElementById("flags-guide");
+    const flagsGuideClose = document.getElementById("flags-guide-close");
+    const flagsGuideOk = document.getElementById("flags-guide-ok");
+    const flagsGuideDemo = document.getElementById("flags-guide-demo");
 
     let activeMainTab = 'items';
     let lastItemsVisibleCount = 0;
@@ -1212,22 +1223,505 @@ document.addEventListener("DOMContentLoaded", () => {
         gmEmptyReset.addEventListener('click', () => clearGmSearch(true));
     }
 
-    // ── Alternância entre Abas Principais (Itens ↔ Comandos GM) ───────────────
+    // ══════════════════════════════════════════════════════════════════════════
+    // ── ABA 3: CALCULADORA DE FLAGS DE ITENS (M2 ITEM FLAGS CALCULATOR) ──────
+    // ══════════════════════════════════════════════════════════════════════════
+    const FLAG_GROUPS = [
+        {
+            key: 'antiflag',
+            title: 'AntiFlag',
+            subtitle: 'Restrições de uso, classe, gênero e negociação',
+            icon: '🚫',
+            defaultValue: 0,
+            bits: [
+                { bit: 0,  proto: 'ANTI_FEMALE',   aliases: ['ITEM_ANTIFLAG_FEMALE'],   label: 'Proibido para Femininos' },
+                { bit: 1,  proto: 'ANTI_MALE',     aliases: ['ITEM_ANTIFLAG_MALE'],     label: 'Proibido para Masculinos' },
+                { bit: 2,  proto: 'ANTI_WARRIOR',  aliases: ['ITEM_ANTIFLAG_WARRIOR'],  label: 'Proibido para Guerreiro' },
+                { bit: 3,  proto: 'ANTI_ASSASSIN', aliases: ['ITEM_ANTIFLAG_ASSASSIN'], label: 'Proibido para Ninja' },
+                { bit: 4,  proto: 'ANTI_SURA',     aliases: ['ITEM_ANTIFLAG_SURA'],     label: 'Proibido para Shura' },
+                { bit: 5,  proto: 'ANTI_SHAMAN',   aliases: ['ITEM_ANTIFLAG_SHAMAN'],   label: 'Proibido para Shaman' },
+                { bit: 6,  proto: 'ANTI_GET',      aliases: ['ITEM_ANTIFLAG_GET'],      label: 'Não pode coletar do chão' },
+                { bit: 7,  proto: 'ANTI_DROP',     aliases: ['ITEM_ANTIFLAG_DROP'],     label: 'Não pode dropar no chão' },
+                { bit: 8,  proto: 'ANTI_SELL',     aliases: ['ITEM_ANTIFLAG_SELL'],     label: 'Não pode vender em NPC' },
+                { bit: 9,  proto: 'ANTI_EMPIRE_A', aliases: ['ITEM_ANTIFLAG_EMPIRE_A'], label: 'Proibido para Shinsoo (Vermelho)' },
+                { bit: 10, proto: 'ANTI_EMPIRE_B', aliases: ['ITEM_ANTIFLAG_EMPIRE_B'], label: 'Proibido para Chunjo (Amarelo)' },
+                { bit: 11, proto: 'ANTI_EMPIRE_R', aliases: ['ITEM_ANTIFLAG_EMPIRE_R'], label: 'Proibido para Jinno (Azul)' },
+                { bit: 12, proto: 'ANTI_SAVE',     aliases: ['ITEM_ANTIFLAG_SAVE'],     label: 'Não salva ao deslogar' },
+                { bit: 13, proto: 'ANTI_GIVE',     aliases: ['ITEM_ANTIFLAG_GIVE'],     label: 'Não pode negociar (Trade)' },
+                { bit: 14, proto: 'ANTI_PKDROP',   aliases: ['ITEM_ANTIFLAG_PKDROP'],   label: 'Não cai ao morrer com PK' },
+                { bit: 15, proto: 'ANTI_STACK',    aliases: ['ITEM_ANTIFLAG_STACK'],    label: 'Não pode ser empilhado' },
+                { bit: 16, proto: 'ANTI_MYSHOP',   aliases: ['ITEM_ANTIFLAG_MYSHOP'],   label: 'Proibido em Loja Privada' },
+                { bit: 17, proto: 'ANTI_SAFEBOX',  aliases: ['ITEM_ANTIFLAG_SAFEBOX'],  label: 'Proibido no Armazém' },
+                { bit: 18, proto: 'ANTI_WOLFMAN',  aliases: ['ITEM_ANTIFLAG_WOLFMAN'],  label: 'Proibido para Lycan (Wolfman)' },
+            ],
+        },
+        {
+            key: 'flag',
+            title: 'Flag',
+            subtitle: 'Propriedades e comportamento geral do item',
+            icon: '⚙️',
+            defaultValue: 1,
+            bits: [
+                { bit: 0,  proto: 'ITEM_TUNABLE',         aliases: ['ITEM_FLAG_REFINEABLE', 'REFINEABLE'],         label: 'Refinável (aprimorável)' },
+                { bit: 1,  proto: 'ITEM_SAVE',            aliases: ['ITEM_FLAG_SAVE'],                             label: 'Salvar estado no banco' },
+                { bit: 2,  proto: 'ITEM_STACKABLE',       aliases: ['ITEM_FLAG_STACKABLE'],                        label: 'Empilhável no mesmo slot' },
+                { bit: 3,  proto: 'COUNT_PER_1GOLD',      aliases: ['ITEM_FLAG_COUNT_PER_1GOLD'],                  label: 'Preço por 1 Yang' },
+                { bit: 4,  proto: 'ITEM_SLOW_QUERY',      aliases: ['ITEM_FLAG_SLOW_QUERY'],                       label: 'Salvamento lento (ao sair)' },
+                { bit: 5,  proto: 'ITEM_UNUSED01',        aliases: ['ITEM_FLAG_UNUSED01', 'ITEM_RARE'],            label: 'Reservada (Unused01 / Raro)' },
+                { bit: 6,  proto: 'ITEM_UNIQUE',          aliases: ['ITEM_FLAG_UNIQUE'],                           label: 'Item único' },
+                { bit: 7,  proto: 'ITEM_MAKECOUNT',       aliases: ['ITEM_FLAG_MAKECOUNT'],                        label: 'Criar com quantidade padrão' },
+                { bit: 8,  proto: 'ITEM_IRREMOVABLE',     aliases: ['ITEM_FLAG_IRREMOVABLE'],                      label: 'Não removível / Protegido' },
+                { bit: 9,  proto: 'CONFIRM_WHEN_USE',     aliases: ['ITEM_FLAG_CONFIRM_WHEN_USE'],                 label: 'Pede confirmação ao usar' },
+                { bit: 10, proto: 'QUEST_USE',            aliases: ['ITEM_FLAG_QUEST_USE'],                        label: 'Aciona Quest ao usar' },
+                { bit: 11, proto: 'QUEST_USE_MULTIPLE',   aliases: ['ITEM_FLAG_QUEST_USE_MULTIPLE'],               label: 'Uso múltiplo em Quest' },
+                { bit: 12, proto: 'QUEST_GIVE',           aliases: ['ITEM_FLAG_QUEST_GIVE', 'ITEM_UNUSED03'],      label: 'Entrega via Quest' },
+                { bit: 13, proto: 'LOG',                  aliases: ['ITEM_FLAG_LOG'],                              label: 'Registrar log de uso' },
+                { bit: 14, proto: 'ITEM_APPLICABLE',      aliases: ['ITEM_FLAG_APPLICABLE'],                       label: 'Aplicável sobre outro item' },
+            ],
+        },
+        {
+            key: 'wearflag',
+            title: 'WearFlag',
+            subtitle: 'Slots onde o item pode ser equipado',
+            icon: '🛡️',
+            defaultValue: 0,
+            bits: [
+                { bit: 0,  proto: 'WEAR_BODY',         aliases: ['WEARABLE_BODY'],         label: 'Armadura (Corpo)' },
+                { bit: 1,  proto: 'WEAR_HEAD',         aliases: ['WEARABLE_HEAD'],         label: 'Elmo (Cabeça)' },
+                { bit: 2,  proto: 'WEAR_FOOTS',        aliases: ['WEARABLE_FOOTS'],        label: 'Sapatos / Botas (Pés)' },
+                { bit: 3,  proto: 'WEAR_WRIST',        aliases: ['WEARABLE_WRIST'],        label: 'Bracelete (Pulso)' },
+                { bit: 4,  proto: 'WEAR_WEAPON',       aliases: ['WEARABLE_WEAPON'],       label: 'Arma' },
+                { bit: 5,  proto: 'WEAR_NECK',         aliases: ['WEARABLE_NECK'],         label: 'Colar (Pescoço)' },
+                { bit: 6,  proto: 'WEAR_EAR',          aliases: ['WEARABLE_EAR'],          label: 'Brincos (Orelhas)' },
+                { bit: 7,  proto: 'WEAR_UNIQUE',       aliases: ['WEARABLE_UNIQUE'],       label: 'Slot Único (Anéis / Especiais)' },
+                { bit: 8,  proto: 'WEAR_SHIELD',       aliases: ['WEARABLE_SHIELD'],       label: 'Escudo' },
+                { bit: 9,  proto: 'WEAR_ARROW',        aliases: ['WEARABLE_ARROW'],        label: 'Flecha / Aljava' },
+                { bit: 10, proto: 'WEAR_HAIR',         aliases: ['WEARABLE_HAIR'],         label: 'Cabelo' },
+                { bit: 11, proto: 'WEAR_ABILITY',      aliases: ['WEARABLE_ABILITY'],      label: 'Habilidade / Cinto Especial' },
+                { bit: 12, proto: 'WEAR_COSTUME_BODY', aliases: ['WEARABLE_COSTUME_BODY'], label: 'Traje (Armadura)' },
+                { bit: 13, proto: 'WEAR_COSTUME_HAIR', aliases: ['WEARABLE_COSTUME_HAIR'], label: 'Traje (Cabelo)' },
+                { bit: 14, proto: 'WEAR_PENDANT',      aliases: ['WEARABLE_PENDANT'],      label: 'Talismã / Pingente' },
+            ],
+        },
+    ];
+
+    const ANTIFLAG_PRESETS = [
+        { label: 'Só Guerreiro',   value: (1 << 3) | (1 << 4) | (1 << 5) | (1 << 18) },
+        { label: 'Só Ninja',       value: (1 << 2) | (1 << 4) | (1 << 5) | (1 << 18) },
+        { label: 'Só Shura',       value: (1 << 2) | (1 << 3) | (1 << 5) | (1 << 18) },
+        { label: 'Só Shaman',      value: (1 << 2) | (1 << 3) | (1 << 4) | (1 << 18) },
+        { label: 'Só Lycan',       value: (1 << 2) | (1 << 3) | (1 << 4) | (1 << 5) },
+        { label: 'Só Masculino',   value: (1 << 0) },
+        { label: 'Só Feminino',    value: (1 << 1) },
+        { label: 'Item Bloqueado', value: (1 << 7) | (1 << 8) | (1 << 13) | (1 << 16) | (1 << 17) },
+    ];
+
+    const FLAGS_STORAGE_KEY = 'metin2_codex_calc_flags';
+    const FLAGS_GUIDE_SEEN_KEY = 'metin2_codex_flags_guide_seen';
+    const flagState = { antiflag: 0, flag: 1, wearflag: 0 };
+    const flagControllers = {};
+
+    function setFlagsGuideOpen(isOpen, markSeen = false) {
+        if (!flagsGuide) return;
+        flagsGuide.classList.toggle('hidden', !isOpen);
+        if (flagsGuideToggle) {
+            flagsGuideToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        }
+        if (markSeen) {
+            try {
+                sessionStorage.setItem(FLAGS_GUIDE_SEEN_KEY, '1');
+            } catch {
+                // Ignora erro de storage
+            }
+        }
+    }
+
+    function maybeAutoOpenFlagsGuide() {
+        if (!flagsGuide) return;
+        let alreadySeen = false;
+        try {
+            alreadySeen = sessionStorage.getItem(FLAGS_GUIDE_SEEN_KEY) === '1';
+        } catch {
+            alreadySeen = false;
+        }
+        if (!alreadySeen) {
+            setFlagsGuideOpen(true, true);
+        }
+    }
+
+    if (flagsGuideToggle) {
+        flagsGuideToggle.addEventListener('click', () => {
+            const isCurrentlyHidden = flagsGuide ? flagsGuide.classList.contains('hidden') : true;
+            setFlagsGuideOpen(isCurrentlyHidden, true);
+        });
+    }
+
+    if (flagsGuideClose) {
+        flagsGuideClose.addEventListener('click', () => setFlagsGuideOpen(false, true));
+    }
+
+    if (flagsGuideOk) {
+        flagsGuideOk.addEventListener('click', () => setFlagsGuideOpen(false, true));
+    }
+
+    if (flagsGuideDemo) {
+        flagsGuideDemo.addEventListener('click', () => {
+            // Exemplo: Arma refinável exclusiva para Guerreiro (AF=262200, F=1, W=16)
+            setFlagGroupValue('antiflag', (1 << 3) | (1 << 4) | (1 << 5) | (1 << 18), 'demo');
+            setFlagGroupValue('flag', 1, 'demo');
+            setFlagGroupValue('wearflag', 16, 'demo');
+            flashCopiedElement(flagsGuideDemo);
+            showToast('Exemplo aplicado: ', 'Arma só p/ Guerreiro', ' (AF 262200 · F 1 · W 16)');
+        });
+    }
+
+    function clearFlagsLocalStorage() {
+        try {
+            const keysToRemove = [FLAGS_STORAGE_KEY, 'antiflag', 'flag', 'wearflag'];
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (k && /calc[_-]?flags|item[_-]?flags/i.test(k)) {
+                    keysToRemove.push(k);
+                }
+            }
+            keysToRemove.forEach(k => localStorage.removeItem(k));
+        } catch {
+            // Ignora caso localStorage esteja indisponível
+        }
+    }
+
+    function saveFlagsSession() {
+        try {
+            sessionStorage.setItem(FLAGS_STORAGE_KEY, JSON.stringify(flagState));
+        } catch {
+            // Ignora caso sessionStorage esteja indisponível
+        }
+    }
+
+    function loadFlagsSession() {
+        try {
+            const raw = sessionStorage.getItem(FLAGS_STORAGE_KEY);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            return parsed && typeof parsed === 'object' ? parsed : null;
+        } catch {
+            return null;
+        }
+    }
+
+    // Garante que nenhuma chave da Calc. Flags permaneça no localStorage ao fechar o navegador
+    clearFlagsLocalStorage();
+    window.addEventListener('pagehide', clearFlagsLocalStorage);
+    window.addEventListener('beforeunload', clearFlagsLocalStorage);
+
+    function formatProtoString(group, numericVal) {
+        const active = [];
+        for (let i = 0; i < group.bits.length; i++) {
+            const b = group.bits[i];
+            if (((numericVal >>> 0) & (1 << b.bit)) !== 0) {
+                active.push(b.proto);
+            }
+        }
+        return active.length > 0 ? active.join(' | ') : 'NONE';
+    }
+
+    function parseProtoString(group, rawText) {
+        const cleaned = rawText.trim().toUpperCase();
+        if (!cleaned || cleaned === 'NONE' || cleaned === '0') return 0;
+
+        const tokens = cleaned.split(/[\s|,;]+/).filter(Boolean);
+        let mask = 0;
+
+        for (const token of tokens) {
+            for (let i = 0; i < group.bits.length; i++) {
+                const b = group.bits[i];
+                if (token === b.proto || (b.aliases && b.aliases.includes(token))) {
+                    mask = (mask | (1 << b.bit)) >>> 0;
+                    break;
+                }
+            }
+        }
+        return mask >>> 0;
+    }
+
+    function updateFlagsHeaderCount() {
+        if (activeMainTab !== 'flags') return;
+        imageCount.textContent = `AF: ${flagState.antiflag}  ·  F: ${flagState.flag}  ·  W: ${flagState.wearflag}`;
+    }
+
+    function syncFlagsUrl() {
+        if (activeMainTab !== 'flags') return;
+        try {
+            history.replaceState(null, '', `${location.pathname}#flags`);
+        } catch {
+            // Ignora em contextos restritos
+        }
+    }
+
+    function setFlagGroupValue(key, newVal, source = 'external') {
+        const ctrl = flagControllers[key];
+        if (!ctrl) return;
+
+        const safeVal = (Number.isFinite(newVal) && newVal >= 0) ? (Math.floor(newVal) >>> 0) : 0;
+        flagState[key] = safeVal;
+
+        if (source !== 'number') {
+            ctrl.numInput.value = String(safeVal);
+        }
+        if (source !== 'proto') {
+            ctrl.protoInput.value = formatProtoString(ctrl.group, safeVal);
+        }
+
+        let activeCount = 0;
+        ctrl.checkboxes.forEach(({ input, row, bit }) => {
+            const checked = ((safeVal & (1 << bit)) !== 0);
+            input.checked = checked;
+            row.classList.toggle('is-active', checked);
+            if (checked) activeCount++;
+        });
+
+        ctrl.activeBadge.textContent = activeCount === 1 ? '1 ativa' : `${activeCount} ativas`;
+        updateFlagsHeaderCount();
+        if (source !== 'init') {
+            saveFlagsSession();
+        }
+        syncFlagsUrl();
+    }
+
+    // Renderizar presets rápidos de AntiFlag
+    if (flagsPresets) {
+        const presetFrag = document.createDocumentFragment();
+        ANTIFLAG_PRESETS.forEach(p => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'gm-quick-chip';
+            btn.dataset.presetValue = String(p.value);
+            btn.innerHTML = `<span>${escapeHtml(p.label)}</span><code>${p.value}</code>`;
+            presetFrag.appendChild(btn);
+        });
+        flagsPresets.appendChild(presetFrag);
+
+        flagsPresets.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-preset-value]');
+            if (!btn) return;
+            const val = parseInt(btn.dataset.presetValue, 10);
+            setFlagGroupValue('antiflag', val, 'preset');
+            flashCopiedElement(btn);
+        });
+    }
+
+    // Renderizar as 3 colunas (AntiFlag, Flag, WearFlag)
+    if (flagsGrid) {
+        const colsFrag = document.createDocumentFragment();
+
+        FLAG_GROUPS.forEach(group => {
+            const col = document.createElement('section');
+            col.className = 'flag-col';
+            col.dataset.flagKey = group.key;
+
+            col.innerHTML = `
+                <div class="flag-col-header">
+                    <div>
+                        <h3>${group.icon} ${escapeHtml(group.title)}</h3>
+                        <p class="flag-col-sub">${escapeHtml(group.subtitle)}</p>
+                    </div>
+                    <span class="flag-active-badge" data-role="badge">0 ativas</span>
+                </div>
+
+                <div class="flag-io-group">
+                    <label class="flag-io-label" for="flag-num-${group.key}">Valor Numérico (SQL)</label>
+                    <div class="flag-io-row">
+                        <input
+                            type="number"
+                            min="0"
+                            step="1"
+                            id="flag-num-${group.key}"
+                            class="flag-num-input"
+                            value="${group.defaultValue}"
+                            aria-label="Valor numérico de ${escapeHtml(group.title)}"
+                        >
+                        <button type="button" class="gm-copy-btn flag-copy-num" title="Copiar valor numérico">Copiar</button>
+                        <button type="button" class="flag-clear-btn" title="Zerar ${escapeHtml(group.title)}" aria-label="Zerar ${escapeHtml(group.title)}">0</button>
+                    </div>
+
+                    <label class="flag-io-label" for="flag-txt-${group.key}">item_proto.txt (separado por |)</label>
+                    <div class="flag-io-row">
+                        <input
+                            type="text"
+                            id="flag-txt-${group.key}"
+                            class="flag-txt-input"
+                            value="NONE"
+                            spellcheck="false"
+                            autocomplete="off"
+                            aria-label="Texto item_proto.txt de ${escapeHtml(group.title)}"
+                        >
+                        <button type="button" class="gm-copy-btn flag-copy-txt" title="Copiar texto item_proto.txt">Copiar</button>
+                    </div>
+                </div>
+
+                <div class="flag-list"></div>
+            `;
+
+            const listEl = col.querySelector('.flag-list');
+            const numInput = col.querySelector('.flag-num-input');
+            const protoInput = col.querySelector('.flag-txt-input');
+            const activeBadge = col.querySelector('[data-role="badge"]');
+            const copyNumBtn = col.querySelector('.flag-copy-num');
+            const copyTxtBtn = col.querySelector('.flag-copy-txt');
+            const clearBtn = col.querySelector('.flag-clear-btn');
+
+            const checkboxes = [];
+
+            group.bits.forEach(b => {
+                const bitVal = (1 << b.bit) >>> 0;
+                const row = document.createElement('label');
+                row.className = 'flag-item';
+
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.className = 'flag-checkbox';
+                checkbox.dataset.bit = String(b.bit);
+
+                const info = document.createElement('span');
+                info.className = 'flag-item-info';
+                info.innerHTML = `<span class="flag-item-label">${escapeHtml(b.label)}</span><code class="flag-item-proto">${escapeHtml(b.proto)}</code>`;
+
+                const valTag = document.createElement('span');
+                valTag.className = 'flag-item-val';
+                valTag.textContent = String(bitVal);
+                valTag.title = `1 << ${b.bit} = ${bitVal}`;
+
+                row.append(checkbox, info, valTag);
+                listEl.appendChild(row);
+                checkboxes.push({ input: checkbox, row, bit: b.bit });
+            });
+
+            listEl.addEventListener('change', (e) => {
+                const cb = e.target.closest('.flag-checkbox');
+                if (!cb) return;
+                const bit = parseInt(cb.dataset.bit, 10);
+                const mask = (1 << bit) >>> 0;
+                const next = cb.checked
+                    ? ((flagState[group.key] | mask) >>> 0)
+                    : ((flagState[group.key] & ~mask) >>> 0);
+                setFlagGroupValue(group.key, next, 'checkbox');
+            });
+
+            numInput.addEventListener('input', () => {
+                const parsed = parseInt(numInput.value, 10);
+                setFlagGroupValue(group.key, isNaN(parsed) ? 0 : parsed, 'number');
+            });
+
+            protoInput.addEventListener('input', () => {
+                const parsedMask = parseProtoString(group, protoInput.value);
+                setFlagGroupValue(group.key, parsedMask, 'proto');
+            });
+
+            copyNumBtn.addEventListener('click', async () => {
+                const text = String(flagState[group.key]);
+                if (await copyToClipboard(text)) {
+                    flashCopiedElement(col);
+                    showToast(`${group.title} `, text, ' copiado!');
+                }
+            });
+
+            copyTxtBtn.addEventListener('click', async () => {
+                const text = formatProtoString(group, flagState[group.key]);
+                if (await copyToClipboard(text)) {
+                    flashCopiedElement(col);
+                    showToast(`${group.title} `, text, ' copiado!');
+                }
+            });
+
+            clearBtn.addEventListener('click', () => {
+                setFlagGroupValue(group.key, 0, 'clear');
+            });
+
+            flagControllers[group.key] = {
+                group,
+                col,
+                numInput,
+                protoInput,
+                activeBadge,
+                checkboxes,
+            };
+
+            colsFrag.appendChild(col);
+        });
+
+        flagsGrid.appendChild(colsFrag);
+
+        // Inicializar valores: prioridade para parâmetros da URL (link compartilhado) -> sessão atual -> padrão
+        const urlParams = new URLSearchParams(location.search);
+        const sessionFlags = loadFlagsSession();
+        FLAG_GROUPS.forEach(g => {
+            const rawUrl = urlParams.get(g.key);
+            let initial = g.defaultValue;
+            if (rawUrl !== null && rawUrl.trim() !== '' && !isNaN(parseInt(rawUrl, 10))) {
+                initial = parseInt(rawUrl, 10);
+            } else if (sessionFlags && typeof sessionFlags[g.key] === 'number' && Number.isFinite(sessionFlags[g.key])) {
+                initial = sessionFlags[g.key];
+            }
+            setFlagGroupValue(g.key, initial, 'init');
+        });
+        saveFlagsSession();
+    }
+
+    if (flagsCopyLinkBtn) {
+        flagsCopyLinkBtn.addEventListener('click', async () => {
+            const params = new URLSearchParams();
+            params.set('antiflag', String(flagState.antiflag));
+            params.set('flag', String(flagState.flag));
+            params.set('wearflag', String(flagState.wearflag));
+            const baseUrl = `${location.origin === 'null' ? location.href.split(/[?#]/)[0] : location.origin + location.pathname}`;
+            const fullUrl = `${baseUrl}?${params.toString()}#flags`;
+            if (await copyToClipboard(fullUrl)) {
+                flashCopiedElement(flagsCopyLinkBtn);
+                showToast('Link das flags ', 'copiado', ' para a área de transferência!');
+            }
+        });
+    }
+
+    if (flagsResetAllBtn) {
+        flagsResetAllBtn.addEventListener('click', () => {
+            setFlagGroupValue('antiflag', 0, 'reset');
+            setFlagGroupValue('flag', 0, 'reset');
+            setFlagGroupValue('wearflag', 0, 'reset');
+            clearFlagsLocalStorage();
+            try {
+                sessionStorage.removeItem(FLAGS_STORAGE_KEY);
+            } catch {
+                // Ignora erro de storage
+            }
+            showToast('Calculadora ', 'zerada', ' (0 / 0 / 0)');
+        });
+    }
+
+    // ── Alternância entre Abas Principais (Itens ↔ Comandos GM ↔ Calc. Flags) ─
     function switchMainTab(tabName, updateUrl = true) {
-        if (tabName !== 'items' && tabName !== 'gm') return;
+        if (tabName !== 'items' && tabName !== 'gm' && tabName !== 'flags') return;
         activeMainTab = tabName;
 
         const isItems = tabName === 'items';
+        const isGm = tabName === 'gm';
+        const isFlags = tabName === 'flags';
+
         if (tabItemsBtn) {
             tabItemsBtn.classList.toggle('active', isItems);
             tabItemsBtn.setAttribute('aria-selected', isItems ? 'true' : 'false');
         }
         if (tabGmBtn) {
-            tabGmBtn.classList.toggle('active', !isItems);
-            tabGmBtn.setAttribute('aria-selected', !isItems ? 'true' : 'false');
+            tabGmBtn.classList.toggle('active', isGm);
+            tabGmBtn.setAttribute('aria-selected', isGm ? 'true' : 'false');
         }
+        if (tabFlagsBtn) {
+            tabFlagsBtn.classList.toggle('active', isFlags);
+            tabFlagsBtn.setAttribute('aria-selected', isFlags ? 'true' : 'false');
+        }
+
         if (panelItems) panelItems.classList.toggle('hidden', !isItems);
-        if (panelGm) panelGm.classList.toggle('hidden', isItems);
+        if (panelGm) panelGm.classList.toggle('hidden', !isGm);
+        if (panelFlags) panelFlags.classList.toggle('hidden', !isFlags);
 
         // Ocultar tooltip de item ao mudar de aba
         tooltip.classList.add('hidden');
@@ -1235,22 +1729,33 @@ document.addEventListener("DOMContentLoaded", () => {
         if (isItems) {
             updateCount(activeFilter, lastItemsVisibleCount || indexedItems.length);
             if (updateUrl) {
-                history.replaceState(null, '', activeFilter === 'all' ? ' ' : `#${activeFilter}`);
+                history.replaceState(null, '', location.pathname + (activeFilter === 'all' ? '' : `#${activeFilter}`));
             }
-        } else {
+        } else if (isGm) {
             updateGmVisibility();
             if (updateUrl) {
-                history.replaceState(null, '', '#gm');
+                history.replaceState(null, '', `${location.pathname}#gm`);
+            }
+        } else if (isFlags) {
+            updateFlagsHeaderCount();
+            maybeAutoOpenFlagsGuide();
+            if (updateUrl) {
+                syncFlagsUrl();
             }
         }
     }
 
     if (tabItemsBtn) tabItemsBtn.addEventListener('click', () => switchMainTab('items'));
     if (tabGmBtn) tabGmBtn.addEventListener('click', () => switchMainTab('gm'));
+    if (tabFlagsBtn) tabFlagsBtn.addEventListener('click', () => switchMainTab('flags'));
 
-    // ── Restaurar aba ou filtro da URL (hash) ─────────────────────────────────
+    // ── Restaurar aba ou filtro da URL (query params ou hash) ─────────────────
+    const initialSearchParams = new URLSearchParams(location.search);
+    const hasFlagParams = initialSearchParams.has('antiflag') || initialSearchParams.has('flag') || initialSearchParams.has('wearflag');
     const hashFilter = location.hash.replace('#', '');
-    if (hashFilter === 'gm') {
+    if (hashFilter === 'flags' || hasFlagParams) {
+        switchMainTab('flags', false);
+    } else if (hashFilter === 'gm') {
         switchMainTab('gm', false);
     } else if (hashFilter && CATEGORY_MAP[hashFilter]) {
         setTimeout(() => applyFilter(hashFilter), 0);

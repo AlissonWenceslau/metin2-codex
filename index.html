@@ -29,6 +29,10 @@
                     <span>Comandos GM</span>
                     <span class="main-tab-badge" id="tab-gm-badge">—</span>
                 </button>
+                <button type="button" id="tab-flags" class="main-tab" role="tab" aria-selected="false" aria-controls="panel-flags" data-tab="flags">
+                    <span class="main-tab-icon" aria-hidden="true">🧮</span>
+                    <span>Calc. Flags</span>
+                </button>
             </div>
             <p id="image-count">Carregando...</p>
         </div>
@@ -165,6 +169,79 @@
             <p class="empty-state-hint">Tente buscar pelo comando (ex.: /warp, /m) ou por palavras como yang, cavalo, neve ou silenciar.</p>
             <button type="button" id="gm-empty-reset" class="empty-state-reset">Limpar busca</button>
         </div>
+    </section>
+
+    <!-- ═══ TAB 3: CALCULADORA DE FLAGS (M2 ITEM FLAGS) ═══ -->
+    <section id="panel-flags" class="tab-panel flags-panel hidden" role="tabpanel" aria-labelledby="tab-flags">
+        <div class="gm-hero flags-hero">
+            <div class="gm-hero-text">
+                <h2>Calculadora de Flags de Itens (item_proto)</h2>
+                <p>Marque as opções para calcular os valores de <strong>AntiFlag</strong>, <strong>Flag</strong> e <strong>WearFlag</strong>, ou cole um número SQL / texto do <code>item_proto.txt</code> para decodificar.</p>
+            </div>
+            <div class="flags-hero-actions">
+                <button type="button" id="flags-guide-toggle" class="flags-action-btn flags-action-guide" aria-expanded="false" aria-controls="flags-guide">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                        <line x1="12" y1="17" x2="12.01" y2="17"/>
+                    </svg>
+                    <span>Como usar</span>
+                </button>
+                <button type="button" id="flags-copy-link" class="flags-action-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+                    </svg>
+                    <span>Copiar Link</span>
+                </button>
+                <button type="button" id="flags-reset-all" class="flags-action-btn flags-action-reset">
+                    <span>↺ Zerar Tudo</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Guia recolhível: Para que serve e como usar -->
+        <div id="flags-guide" class="flags-guide hidden" role="region" aria-label="Guia rápido da Calculadora de Flags">
+            <div class="flags-guide-header">
+                <h3>📖 Guia Rápido — Para que serve e como usar</h3>
+                <button type="button" id="flags-guide-close" class="server-notice-close" aria-label="Fechar guia" title="Fechar guia">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 6 6 18"/>
+                        <path d="m6 6 12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="flags-guide-grid">
+                <div class="flags-guide-step">
+                    <span class="flags-guide-step-title">🎯 Para que serve?</span>
+                    <p>No <code>item_proto</code> do Metin2, cada item usa valores numéricos combinados (bitmask) para definir <strong>AntiFlag</strong> (quem <em>não</em> pode usar/negociar), <strong>Flag</strong> (se empilha, refina ou dispara quest) e <strong>WearFlag</strong> (em qual slot equipa).</p>
+                </div>
+                <div class="flags-guide-step">
+                    <span class="flags-guide-step-title">⚙️ Como gerar um valor</span>
+                    <p>Marque as opções desejadas em cada coluna (ou clique em um atalho de AntiFlag) e clique em <strong>Copiar</strong> para levar o <strong>Valor Numérico (SQL)</strong> ou o texto <code>|</code> pronto para o <code>item_proto.txt</code>.</p>
+                </div>
+                <div class="flags-guide-step">
+                    <span class="flags-guide-step-title">🔍 Como decodificar</span>
+                    <p>Já tem um código no seu banco (ex.: <code>262176</code>) ou uma linha de texto? Cole direto no campo correspondente para descobrir na hora quais restrições e slots estão ativos.</p>
+                </div>
+            </div>
+            <div class="flags-guide-footer">
+                <button type="button" id="flags-guide-demo" class="gm-quick-chip">
+                    <span>✨ Testar exemplo:</span>
+                    <code>Arma só p/ Guerreiro</code>
+                </button>
+                <button type="button" id="flags-guide-ok" class="flags-guide-ok">Entendi, fechar guia</button>
+            </div>
+        </div>
+
+        <!-- Presets rápidos de AntiFlag -->
+        <div class="gm-quick-bar flags-presets-bar" aria-label="Atalhos rápidos de AntiFlag">
+            <span class="gm-quick-label">⚡ Atalhos AntiFlag:</span>
+            <div class="gm-quick-chips" id="flags-presets"></div>
+        </div>
+
+        <!-- Colunas: AntiFlag | Flag | WearFlag -->
+        <div class="flags-grid" id="flags-grid"></div>
     </section>
 
     <footer class="site-footer">
