@@ -1260,7 +1260,7 @@ document.addEventListener("DOMContentLoaded", () => {
             title: 'Flag',
             subtitle: 'Propriedades e comportamento geral do item',
             icon: '⚙️',
-            defaultValue: 1,
+            defaultValue: 0,
             bits: [
                 { bit: 0,  proto: 'ITEM_TUNABLE',         aliases: ['ITEM_FLAG_REFINEABLE', 'REFINEABLE'],         label: 'Refinável (aprimorável)' },
                 { bit: 1,  proto: 'ITEM_SAVE',            aliases: ['ITEM_FLAG_SAVE'],                             label: 'Salvar estado no banco' },
@@ -1318,7 +1318,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const FLAGS_STORAGE_KEY = 'metin2_codex_calc_flags';
     const FLAGS_GUIDE_SEEN_KEY = 'metin2_codex_flags_guide_seen';
-    const flagState = { antiflag: 0, flag: 1, wearflag: 0 };
+    const flagState = { antiflag: 0, flag: 0, wearflag: 0 };
     const flagControllers = {};
 
     function setFlagsGuideOpen(isOpen, markSeen = false) {
