@@ -49,6 +49,10 @@
                     <span class="main-tab-icon" aria-hidden="true">🔨</span>
                     <span>Refinamento</span>
                 </button>
+                <button type="button" id="tab-shop" class="main-tab" role="tab" aria-selected="false" aria-controls="panel-shop" data-tab="shop">
+                    <span class="main-tab-icon" aria-hidden="true">🏪</span>
+                    <span>Lojas NPC</span>
+                </button>
             </div>
             <p id="image-count">Carregando...</p>
         </div>
@@ -501,6 +505,9 @@
     <!-- ═══ TAB 7: GERADOR DE REFINAMENTO (refine_proto) ═══ -->
     <section id="panel-refine" class="tab-panel devtool-panel hidden" role="tabpanel" aria-labelledby="tab-refine"></section>
 
+    <!-- ═══ TAB 8: MONTADOR VISUAL DE LOJAS NPC (shop_item) ═══ -->
+    <section id="panel-shop" class="tab-panel devtool-panel hidden" role="tabpanel" aria-labelledby="tab-shop"></section>
+
     <footer class="site-footer">
         <p>Metin2 Codex · A disponibilidade de itens, IDs e comandos de GM depende da versão e configuração de cada servidor.</p>
     </footer>
@@ -525,6 +532,7 @@
     <script src="drops-generator.js"></script>
     <script src="quest-generator.js"></script>
     <script src="refine-generator.js"></script>
+    <script src="shop-generator.js"></script>
 </body>
 
 </html>

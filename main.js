@@ -23,6 +23,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const tabDropsBtn = document.getElementById("tab-drops");
     const tabQuestsBtn = document.getElementById("tab-quests");
     const tabRefineBtn = document.getElementById("tab-refine");
+    const tabShopBtn = document.getElementById("tab-shop");
     const tabItemsBadge = document.getElementById("tab-items-badge");
     const tabGmBadge = document.getElementById("tab-gm-badge");
     const panelItems = document.getElementById("panel-items");
@@ -32,6 +33,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const panelDrops = document.getElementById("panel-drops");
     const panelQuests = document.getElementById("panel-quests");
     const panelRefine = document.getElementById("panel-refine");
+    const panelShop = document.getElementById("panel-shop");
     const gmQuickChips = document.getElementById("gm-quick-chips");
     const gmSearchInput = document.getElementById("gm-search-input");
     const gmSearchClear = document.getElementById("gm-search-clear");
@@ -2682,6 +2684,7 @@ document.addEventListener("DOMContentLoaded", () => {
         drops: { btn: tabDropsBtn, panel: panelDrops },
         quests: { btn: tabQuestsBtn, panel: panelQuests },
         refine: { btn: tabRefineBtn, panel: panelRefine },
+        shop: { btn: tabShopBtn, panel: panelShop },
     };
 
     function switchMainTab(tabName, updateUrl = true) {
@@ -2741,12 +2744,13 @@ document.addEventListener("DOMContentLoaded", () => {
     if (tabDropsBtn) tabDropsBtn.addEventListener('click', () => switchMainTab('drops'));
     if (tabQuestsBtn) tabQuestsBtn.addEventListener('click', () => switchMainTab('quests'));
     if (tabRefineBtn) tabRefineBtn.addEventListener('click', () => switchMainTab('refine'));
+    if (tabShopBtn) tabShopBtn.addEventListener('click', () => switchMainTab('shop'));
 
     // ── Restaurar aba ou filtro da URL (query params ou hash) ─────────────────
     const initialSearchParams = new URLSearchParams(location.search);
     const hasFlagParams = initialSearchParams.has('antiflag') || initialSearchParams.has('flag') || initialSearchParams.has('wearflag');
     const hashFilter = location.hash.replace('#', '');
-    if (hashFilter === 'drops' || hashFilter === 'quests' || hashFilter === 'refine' || hashFilter === 'creator' || hashFilter === 'gm') {
+    if (hashFilter === 'drops' || hashFilter === 'quests' || hashFilter === 'refine' || hashFilter === 'shop' || hashFilter === 'creator' || hashFilter === 'gm') {
         switchMainTab(hashFilter, false);
     } else if (hashFilter === 'flags' || hasFlagParams) {
         switchMainTab('flags', false);

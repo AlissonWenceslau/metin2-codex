@@ -3189,3 +3189,281 @@ body {
         grid-template-columns: 1fr 1fr;
     }
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   MONTADOR VISUAL DE LOJAS NPC (Grade 5×8 = 40 slots)
+   ══════════════════════════════════════════════════════════════════ */
+.shop-builder-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(340px, 0.95fr);
+    gap: 1.25rem;
+    align-items: start;
+}
+
+.shop-left-col {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+}
+
+.shop-stage {
+    display: grid;
+    grid-template-columns: auto minmax(220px, 1fr);
+    gap: 1.15rem;
+    align-items: start;
+}
+
+/* Moldura autêntica da janela de Loja Metin2 */
+.m2-shop-frame {
+    width: fit-content;
+    padding: 0.65rem;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #271d14 0%, #140e0a 100%);
+    border: 2px solid #6b4f26;
+    box-shadow:
+        0 12px 28px rgba(0, 0, 0, 0.72),
+        inset 0 1px 0 rgba(244, 211, 126, 0.28);
+}
+
+.m2-shop-titlebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.42rem 0.65rem;
+    margin-bottom: 0.55rem;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #35271a 0%, #1e160f 100%);
+    border: 1px solid rgba(212, 166, 74, 0.35);
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #f4d37e;
+}
+
+.m2-shop-vnum-tag {
+    font-family: 'Consolas', ui-monospace, monospace;
+    font-size: 0.72rem;
+    color: #b7a487;
+    background: rgba(0, 0, 0, 0.45);
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+}
+
+.m2-shop-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 50px);
+    grid-template-rows: repeat(8, 50px);
+    gap: 3px;
+    padding: 4px;
+    border-radius: 6px;
+    background: #0a0705;
+    border: 1px solid #3c2c1b;
+    position: relative;
+}
+
+.m2-shop-cell {
+    width: 50px;
+    height: 50px;
+    border-radius: 4px;
+    background: linear-gradient(180deg, #16110d 0%, #0f0b08 100%);
+    border: 1px solid #2b2016;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.65);
+    position: relative;
+    cursor: pointer;
+    transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.m2-shop-cell:hover {
+    border-color: rgba(212, 166, 74, 0.45);
+    background: #1d1610;
+}
+
+.m2-shop-cell.drag-ok {
+    border-color: #10b981;
+    background: rgba(16, 185, 129, 0.22);
+}
+
+.m2-shop-cell.drag-bad {
+    border-color: #ef4444;
+    background: rgba(239, 68, 68, 0.22);
+}
+
+.m2-slot-num {
+    position: absolute;
+    top: 2px;
+    left: 4px;
+    font-size: 0.6rem;
+    color: rgba(155, 138, 112, 0.35);
+    pointer-events: none;
+    user-select: none;
+}
+
+.m2-shop-item {
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 5px;
+    background: linear-gradient(180deg, rgba(46, 34, 23, 0.92) 0%, rgba(22, 16, 11, 0.96) 100%);
+    border: 1px solid rgba(212, 166, 74, 0.48);
+    box-shadow:
+        inset 0 1px 0 rgba(244, 211, 126, 0.22),
+        0 3px 8px rgba(0, 0, 0, 0.6);
+    position: relative;
+    cursor: grab;
+    overflow: hidden;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.m2-shop-item:hover {
+    border-color: #f4d37e;
+    box-shadow: 0 0 12px rgba(212, 166, 74, 0.35);
+}
+
+.m2-shop-item.selected {
+    border-color: #fde047;
+    box-shadow:
+        0 0 0 2px rgba(253, 224, 71, 0.35),
+        0 0 16px rgba(212, 166, 74, 0.5);
+    z-index: 8;
+}
+
+.m2-shop-item.dragging {
+    opacity: 0.45;
+    cursor: grabbing;
+}
+
+.m2-shop-item img {
+    max-width: 88%;
+    max-height: 92%;
+    object-fit: contain;
+    pointer-events: none;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.75));
+}
+
+.m2-shop-item-count {
+    position: absolute;
+    right: 3px;
+    bottom: 2px;
+    font-family: 'Consolas', ui-monospace, monospace;
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: #fff;
+    text-shadow: 0 1px 3px #000, 0 0 2px #000;
+    pointer-events: none;
+}
+
+.m2-shop-item-size {
+    position: absolute;
+    left: 3px;
+    top: 2px;
+    font-size: 0.58rem;
+    font-weight: 700;
+    color: #f4d37e;
+    background: rgba(10, 7, 5, 0.75);
+    padding: 0 3px;
+    border-radius: 3px;
+    pointer-events: none;
+}
+
+/* Inspetor do item selecionado */
+.shop-inspector {
+    padding: 1rem;
+    border-radius: 9px;
+    background: rgba(14, 10, 7, 0.85);
+    border: 1px solid rgba(212, 166, 74, 0.25);
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.shop-inspector-empty {
+    text-align: center;
+    padding: 2rem 0.75rem;
+    color: #9b8a70;
+    font-size: 0.82rem;
+    line-height: 1.5;
+}
+
+.shop-inspector-empty span {
+    display: block;
+    font-size: 1.6rem;
+    margin-bottom: 0.45rem;
+}
+
+.shop-insp-head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-bottom: 0.7rem;
+    border-bottom: 1px solid rgba(212, 166, 74, 0.18);
+}
+
+.shop-insp-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 8px;
+    background: #140f0b;
+    border: 1px solid rgba(212, 166, 74, 0.32);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.shop-insp-icon img {
+    object-fit: contain;
+}
+
+.shop-insp-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+}
+
+.shop-insp-meta strong {
+    color: var(--accent-bright);
+    font-size: 0.9rem;
+    line-height: 1.25;
+}
+
+.shop-insp-meta span {
+    font-size: 0.75rem;
+    color: #9b8a70;
+}
+
+.shop-insp-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.2rem;
+}
+
+.shop-insp-actions .flags-action-btn {
+    flex: 1;
+    justify-content: center;
+}
+
+.shop-sql-opts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+@media (max-width: 1080px) {
+    .shop-builder-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 680px) {
+    .shop-stage {
+        grid-template-columns: 1fr;
+        justify-items: center;
+    }
+
+    .shop-inspector {
+        width: 100%;
+    }
+}
