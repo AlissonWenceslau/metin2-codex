@@ -33,6 +33,10 @@
                     <span class="main-tab-icon" aria-hidden="true">🧮</span>
                     <span>Calc. Flags</span>
                 </button>
+                <button type="button" id="tab-creator" class="main-tab" role="tab" aria-selected="false" aria-controls="panel-creator" data-tab="creator">
+                    <span class="main-tab-icon" aria-hidden="true">⚒️</span>
+                    <span>Criar Item</span>
+                </button>
             </div>
             <p id="image-count">Carregando...</p>
         </div>
@@ -242,6 +246,232 @@
 
         <!-- Colunas: AntiFlag | Flag | WearFlag -->
         <div class="flags-grid" id="flags-grid"></div>
+    </section>
+
+    <!-- ═══ TAB 4: CRIADOR DE ITENS SQL (player.item) ═══ -->
+    <section id="panel-creator" class="tab-panel creator-panel hidden" role="tabpanel" aria-labelledby="tab-creator">
+        <div class="gm-hero creator-hero">
+            <div class="gm-hero-text">
+                <h2>Forja SQL — Criador de Itens (<code>player.item</code>)</h2>
+                <p>Informe o ID (<code>vnum</code>) do item, escolha os bônus compatíveis com o tipo de equipamento e gere o comando <strong>INSERT</strong> ou <strong>UPDATE</strong> pronto para o MySQL.</p>
+            </div>
+            <div class="flags-hero-actions">
+                <button type="button" id="creator-reset-all" class="flags-action-btn flags-action-reset">
+                    <span>↺ Limpar Forja</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="creator-layout">
+            <!-- Coluna Esquerda: Seleção de Item + Bônus + Sockets -->
+            <div class="creator-left">
+                <!-- 1. Seleção do Item -->
+                <div class="creator-card">
+                    <div class="creator-card-header">
+                        <h3>1. Item &amp; Tipo de Equipamento</h3>
+                        <span id="creator-detected-badge" class="flag-active-badge">Nenhum item</span>
+                    </div>
+
+                    <div class="creator-item-inputs">
+                        <div class="creator-field">
+                            <label class="flag-io-label" for="creator-vnum">ID do Item (vnum)</label>
+                            <input
+                                type="number"
+                                min="0"
+                                step="1"
+                                id="creator-vnum"
+                                class="flag-num-input"
+                                placeholder="Ex.: 189, 11299, 13009"
+                                autocomplete="off"
+                            >
+                        </div>
+
+                        <div class="creator-field creator-field-grow">
+                            <label class="flag-io-label" for="creator-item-search">Buscar item por nome</label>
+                            <div class="creator-autocomplete">
+                                <input
+                                    type="search"
+                                    id="creator-item-search"
+                                    class="flag-txt-input"
+                                    placeholder="Digite parte do nome (ex.: Venenosa, Escudo, Talismã)..."
+                                    autocomplete="off"
+                                    spellcheck="false"
+                                >
+                                <div id="creator-suggestions" class="creator-suggestions hidden" role="listbox" aria-label="Sugestões de itens"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="creator-type-row">
+                        <div class="creator-field creator-field-grow">
+                            <label class="flag-io-label" for="creator-equip-type">Categoria de Bônus (item_attr)</label>
+                            <select id="creator-equip-type" class="creator-select">
+                                <option value="weapon">⚔️ Arma (weapon)</option>
+                                <option value="body">🛡️ Armadura (body)</option>
+                                <option value="head">🪖 Elmo (head)</option>
+                                <option value="shield">🔰 Escudo (shield)</option>
+                                <option value="wrist">⌚ Bracelete (wrist)</option>
+                                <option value="foots">👢 Sapatos / Botas (foots)</option>
+                                <option value="neck">📿 Colar (neck)</option>
+                                <option value="ear">💎 Brincos (ear)</option>
+                                <option value="pendant">🔮 Talismã (pendant)</option>
+                                <option value="costume">👘 Traje Corpo (costume)</option>
+                                <option value="hair">💇 Traje Cabelo (hair)</option>
+                                <option value="free">🔓 Livre (todos os bônus)</option>
+                            </select>
+                        </div>
+
+                        <label class="creator-free-toggle" title="Ignora as restrições do item_attr e libera todos os bônus de ids_bonus_item.txt">
+                            <input type="checkbox" id="creator-free-mode" class="flag-checkbox">
+                            <span>Modo Livre (todos os bônus)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 2. Bônus 1 a 5 (item_attr) -->
+                <div class="creator-card">
+                    <div class="creator-card-header">
+                        <div>
+                            <h3>2. Bônus Normais (1º ao 5º — <code>attrtype0..4</code>)</h3>
+                            <p class="flag-col-sub">Filtrados automaticamente pelas regras da <code>player.item_attr</code> do seu servidor.</p>
+                        </div>
+                        <button type="button" id="creator-clear-normal" class="flag-clear-btn creator-mini-btn" title="Limpar bônus 1 a 5">Limpar</button>
+                    </div>
+                    <div id="creator-normal-attrs" class="creator-attr-list"></div>
+                </div>
+
+                <!-- 3. 6º e 7º Bônus Raros (item_attr_rare) -->
+                <div class="creator-card">
+                    <div class="creator-card-header">
+                        <div>
+                            <h3>3. Bônus Raros (6º e 7º — <code>attrtype5..6</code>)</h3>
+                            <p class="flag-col-sub">Baseados na tabela <code>player.item_attr_rare</code> (20 bônus raros do servidor).</p>
+                        </div>
+                        <button type="button" id="creator-clear-rare" class="flag-clear-btn creator-mini-btn" title="Limpar 6º e 7º bônus">Limpar</button>
+                    </div>
+                    <div id="creator-rare-attrs" class="creator-attr-list"></div>
+                </div>
+
+                <!-- 4. Sockets (recolhível) -->
+                <details class="creator-card creator-sockets-details">
+                    <summary class="creator-sockets-summary">
+                        <span>💎 4. Sockets / Pedras Espirituais (<code>socket0..5</code> — opcional)</span>
+                        <span class="creator-sockets-hint">Clique para expandir</span>
+                    </summary>
+                    <div class="creator-sockets-body">
+                        <div class="creator-sockets-presets" id="creator-socket-presets"></div>
+                        <div class="creator-sockets-grid" id="creator-sockets-grid"></div>
+                    </div>
+                </details>
+            </div>
+
+            <!-- Coluna Direita (Sticky): Preview In-Game + Destino SQL + Output -->
+            <aside class="creator-right">
+                <!-- Preview Tooltip In-Game -->
+                <div class="creator-card creator-preview-card">
+                    <div class="creator-card-header">
+                        <h3>Preview In-Game</h3>
+                        <span id="creator-preview-vnum" class="flag-active-badge">vnum: —</span>
+                    </div>
+                    <div class="creator-ingame-box">
+                        <div id="creator-preview-icon" class="creator-preview-icon">
+                            <span class="creator-preview-empty-icon">⚒️</span>
+                        </div>
+                        <div id="creator-preview-tooltip" class="creator-ingame-tooltip">
+                            <div class="ingame-title">Selecione um item</div>
+                            <div class="ingame-sub">Digite o ID ou nome ao lado</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modo SQL + Destino na player.item -->
+                <div class="creator-card creator-sql-card">
+                    <div class="creator-card-header">
+                        <h3>Gerador SQL (<code>player.item</code>)</h3>
+                        <div class="creator-sql-mode" role="tablist" aria-label="Tipo de comando SQL">
+                            <button type="button" id="creator-mode-insert" class="creator-mode-btn active" role="tab" aria-selected="true" data-sql-mode="INSERT">INSERT</button>
+                            <button type="button" id="creator-mode-update" class="creator-mode-btn" role="tab" aria-selected="false" data-sql-mode="UPDATE">UPDATE</button>
+                        </div>
+                    </div>
+
+                    <!-- Campos específicos de INSERT -->
+                    <div id="creator-insert-fields" class="creator-db-grid">
+                        <div class="creator-field">
+                            <label class="flag-io-label" for="creator-owner-id">owner_id <span id="creator-owner-hint" class="creator-inline-hint">(player.id)</span></label>
+                            <input type="number" min="0" step="1" id="creator-owner-id" class="flag-num-input" value="1">
+                        </div>
+                        <div class="creator-field">
+                            <label class="flag-io-label" for="creator-window">window</label>
+                            <select id="creator-window" class="creator-select">
+                                <option value="INVENTORY">INVENTORY (Inventário)</option>
+                                <option value="EQUIPMENT">EQUIPMENT (Equipado)</option>
+                                <option value="SAFEBOX">SAFEBOX (Armazém)</option>
+                                <option value="MALL">MALL (Armazém Cash)</option>
+                                <option value="DRAGON_SOUL_INVENTORY">DRAGON_SOUL_INVENTORY</option>
+                                <option value="BELT_INVENTORY">BELT_INVENTORY (Cinto)</option>
+                                <option value="OFFLINE_SHOP">OFFLINE_SHOP</option>
+                                <option value="GROUND">GROUND</option>
+                            </select>
+                        </div>
+                        <div class="creator-field">
+                            <label class="flag-io-label" for="creator-pos">pos (slot)</label>
+                            <input type="number" min="0" max="65535" step="1" id="creator-pos" class="flag-num-input" value="0">
+                        </div>
+                        <div class="creator-field">
+                            <label class="flag-io-label" for="creator-count">count (qtd)</label>
+                            <input type="number" min="1" max="255" step="1" id="creator-count" class="flag-num-input" value="1">
+                        </div>
+                        <div class="creator-field">
+                            <label class="flag-io-label" for="creator-price">price (Yang)</label>
+                            <input type="number" min="0" step="1" id="creator-price" class="flag-num-input" value="0">
+                        </div>
+                        <div class="creator-field">
+                            <label class="flag-io-label" for="creator-custom-id">id (opcional)</label>
+                            <input type="number" min="1" step="1" id="creator-custom-id" class="flag-num-input" placeholder="AUTO">
+                        </div>
+                    </div>
+
+                    <!-- Campos específicos de UPDATE -->
+                    <div id="creator-update-fields" class="creator-update-box hidden">
+                        <div class="creator-field">
+                            <label class="flag-io-label" for="creator-target-id">WHERE id = (ID da linha em player.item)</label>
+                            <input type="number" min="1" step="1" id="creator-target-id" class="flag-num-input" placeholder="Ex.: 10000011">
+                        </div>
+                        <div class="creator-update-opts">
+                            <label class="creator-check-inline">
+                                <input type="checkbox" id="creator-upd-vnum" class="flag-checkbox">
+                                <span>Atualizar <code>vnum</code> e <code>count</code></span>
+                            </label>
+                            <label class="creator-check-inline">
+                                <input type="checkbox" id="creator-upd-sockets" class="flag-checkbox">
+                                <span>Atualizar <code>socket0..5</code></span>
+                            </label>
+                            <label class="creator-check-inline">
+                                <input type="checkbox" id="creator-upd-loc" class="flag-checkbox">
+                                <span>Atualizar <code>owner_id / window / pos</code></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Aviso de cache do servidor Metin2 -->
+                    <div class="creator-warning">
+                        <span>⚠</span>
+                        <span>Desconecte o personagem do jogo antes de executar <code>INSERT</code> ou <code>UPDATE</code> direto em <code>player.item</code> para evitar conflito com o cache em memória do servidor.</span>
+                    </div>
+
+                    <!-- Output SQL -->
+                    <div class="creator-sql-output-wrap">
+                        <pre id="creator-sql-output" class="creator-sql-output"></pre>
+                    </div>
+
+                    <div class="creator-sql-actions">
+                        <button type="button" id="creator-copy-sql" class="empty-state-reset creator-copy-sql-btn">
+                            📋 Copiar SQL
+                        </button>
+                    </div>
+                </div>
+            </aside>
+        </div>
     </section>
 
     <footer class="site-footer">

@@ -12,15 +12,17 @@ document.addEventListener("DOMContentLoaded", () => {
     const emptyStateHint = document.getElementById("empty-state-hint");
     const emptyStateReset = document.getElementById("empty-state-reset");
 
-    // Elementos das abas principais, painel de Comandos GM e Calculadora de Flags
+    // Elementos das abas principais, painel de Comandos GM, Calc. Flags e Criador de Itens
     const tabItemsBtn = document.getElementById("tab-items");
     const tabGmBtn = document.getElementById("tab-gm");
     const tabFlagsBtn = document.getElementById("tab-flags");
+    const tabCreatorBtn = document.getElementById("tab-creator");
     const tabItemsBadge = document.getElementById("tab-items-badge");
     const tabGmBadge = document.getElementById("tab-gm-badge");
     const panelItems = document.getElementById("panel-items");
     const panelGm = document.getElementById("panel-gm");
     const panelFlags = document.getElementById("panel-flags");
+    const panelCreator = document.getElementById("panel-creator");
     const gmQuickChips = document.getElementById("gm-quick-chips");
     const gmSearchInput = document.getElementById("gm-search-input");
     const gmSearchClear = document.getElementById("gm-search-clear");
@@ -1697,14 +1699,822 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // ── Alternância entre Abas Principais (Itens ↔ Comandos GM ↔ Calc. Flags) ─
+    // ══════════════════════════════════════════════════════════════════════════
+    // ── ABA 4: FORJA SQL — CRIADOR DE ITENS (player.item) ────────────────────
+    // ══════════════════════════════════════════════════════════════════════════
+    const EQUIP_TYPE_LABELS = {
+        weapon: 'Arma',
+        body: 'Armadura',
+        head: 'Elmo',
+        shield: 'Escudo',
+        wrist: 'Bracelete',
+        foots: 'Sapatos / Botas',
+        neck: 'Colar',
+        ear: 'Brincos',
+        pendant: 'Talismã',
+        costume: 'Traje Corpo',
+        hair: 'Traje Cabelo',
+        free: 'Livre (todos os bônus)',
+    };
+
+    // Bônus normais (1º ao 5º) extraídos de player.item_attr do servidor + DM/DH para armas
+    const ITEM_ATTR_NORMAL = [
+        { id: 1,   label: 'MAX HP', unit: '', levels: [500, 1000, 1500, 2000], slots: ['body', 'wrist', 'foots', 'neck', 'costume'] },
+        { id: 2,   label: 'MAX MP', unit: '', levels: [10, 20, 30, 50, 80], slots: ['wrist', 'foots', 'neck', 'costume'] },
+        { id: 3,   label: 'VIT (Vitalidade)', unit: '', levels: [4, 6, 8, 10, 12], slots: ['weapon', 'shield'] },
+        { id: 4,   label: 'INT (Inteligência)', unit: '', levels: [4, 6, 8, 10, 12], slots: ['weapon', 'shield'] },
+        { id: 5,   label: 'STR (Força)', unit: '', levels: [4, 6, 8, 10, 12], slots: ['weapon', 'shield'] },
+        { id: 6,   label: 'DEX (Destreza)', unit: '', levels: [4, 6, 8, 10, 12], slots: ['weapon', 'shield'] },
+        { id: 7,   label: 'Velocidade de Ataque', unit: '%', levels: [2, 3, 5, 8], slots: ['foots', 'head', 'hair'] },
+        { id: 8,   label: 'Velocidade de Movimento', unit: '%', levels: [2, 4, 6, 10, 20], slots: ['foots', 'ear'] },
+        { id: 9,   label: 'Velocidade de Skill', unit: '%', levels: [2, 4, 6, 10, 20], slots: ['weapon', 'body', 'costume'] },
+        { id: 10,  label: 'Regeneração de HP', unit: '%', levels: [4, 8, 12, 20, 30], slots: ['neck', 'head', 'hair'] },
+        { id: 11,  label: 'Regeneração de MP', unit: '%', levels: [4, 8, 12, 20, 30], slots: ['neck', 'head', 'hair'] },
+        { id: 12,  label: 'Chance de Envenenamento', unit: '%', levels: [1, 2, 3, 5, 8], slots: ['weapon', 'head', 'hair'] },
+        { id: 13,  label: 'Chance de Atordoar', unit: '%', levels: [1, 2, 3, 5, 8], slots: ['weapon', 'foots', 'neck'] },
+        { id: 14,  label: 'Chance de Abrandar', unit: '%', levels: [1, 2, 3, 5, 8], slots: ['weapon', 'foots'] },
+        { id: 15,  label: 'Chance de Críticos', unit: '%', levels: [1, 2, 3, 5, 10], slots: ['weapon', 'foots', 'neck'] },
+        { id: 16,  label: 'Chance de Perfurar Golpes', unit: '%', levels: [1, 2, 3, 5, 10], slots: ['weapon', 'wrist', 'neck'] },
+        { id: 17,  label: 'Forte contra Semi-Humanos', unit: '%', levels: [1, 2, 3, 5, 10], slots: ['weapon', 'wrist', 'head', 'shield', 'ear', 'hair', 'pendant'] },
+        { id: 18,  label: 'Forte contra Animais', unit: '%', levels: [2, 4, 6, 10, 20], slots: ['weapon', 'wrist', 'head', 'shield', 'ear', 'hair'] },
+        { id: 19,  label: 'Forte contra Orks', unit: '%', levels: [2, 4, 6, 10, 20], slots: ['weapon', 'wrist', 'head', 'shield', 'ear', 'hair'] },
+        { id: 20,  label: 'Forte contra Esotéricos', unit: '%', levels: [2, 4, 6, 10, 20], slots: ['weapon', 'wrist', 'head', 'shield', 'ear', 'hair'] },
+        { id: 21,  label: 'Forte contra Mortos-Vivos', unit: '%', levels: [2, 4, 6, 10, 20], slots: ['weapon', 'wrist', 'head', 'shield', 'ear', 'hair'] },
+        { id: 22,  label: 'Forte contra Demônios', unit: '%', levels: [2, 4, 6, 10, 20], slots: ['weapon', 'wrist', 'head', 'shield', 'ear', 'hair'] },
+        { id: 23,  label: 'Dano Absorvido por HP', unit: '%', levels: [1, 2, 3, 5, 10], slots: ['body', 'wrist', 'costume'] },
+        { id: 24,  label: 'Dano Absorvido por MP', unit: '%', levels: [1, 2, 3, 5, 10], slots: ['body', 'neck', 'head', 'costume', 'hair'] },
+        { id: 25,  label: 'Chance de Roubar MP', unit: '%', levels: [1, 2, 3, 5, 10], slots: ['wrist', 'ear'] },
+        { id: 27,  label: 'Bloquear Ataques Físicos', unit: '%', levels: [2, 4, 6, 10, 15], slots: ['shield', 'pendant'] },
+        { id: 28,  label: 'Evitar Flechas', unit: '%', levels: [2, 4, 6, 10, 15], slots: ['foots', 'head', 'hair'] },
+        { id: 29,  label: 'Defesa Espada', unit: '%', levels: [2, 4, 6, 10, 15], slots: ['body', 'foots', 'neck', 'ear', 'costume'] },
+        { id: 30,  label: 'Defesa Duas Mãos', unit: '%', levels: [2, 4, 6, 10, 15], slots: ['body', 'foots', 'neck', 'ear', 'costume'] },
+        { id: 31,  label: 'Defesa Punhal', unit: '%', levels: [2, 4, 6, 10, 15], slots: ['body', 'foots', 'neck', 'ear', 'costume'] },
+        { id: 32,  label: 'Defesa Sinos', unit: '%', levels: [2, 4, 6, 10, 15], slots: ['body', 'foots', 'neck', 'ear', 'costume'] },
+        { id: 33,  label: 'Defesa Leques', unit: '%', levels: [2, 4, 6, 10, 15], slots: ['body', 'foots', 'neck', 'ear', 'costume'] },
+        { id: 34,  label: 'Resistência a Flechas', unit: '%', levels: [2, 4, 6, 10, 15], slots: ['body', 'foots', 'neck', 'ear', 'costume'] },
+        { id: 35,  label: 'Resistência a Fogo', unit: '%', levels: [2, 4, 6, 10, 15], slots: ['body', 'wrist', 'head', 'costume', 'hair'] },
+        { id: 36,  label: 'Resistência a Relâmpagos', unit: '%', levels: [2, 4, 6, 10, 15], slots: ['body', 'wrist', 'head', 'costume', 'hair'] },
+        { id: 37,  label: 'Resistência Mágica', unit: '%', levels: [2, 4, 6, 10, 15], slots: ['body', 'wrist', 'head', 'costume', 'hair'] },
+        { id: 38,  label: 'Resistência ao Vento', unit: '%', levels: [2, 4, 6, 10, 15], slots: ['body', 'wrist', 'head', 'costume', 'hair'] },
+        { id: 39,  label: 'Refletir Ataque Físico', unit: '%', levels: [1, 2, 3, 6, 10], slots: ['body', 'shield', 'costume'] },
+        { id: 41,  label: 'Resistência a Veneno', unit: '%', levels: [1, 2, 3, 4, 5], slots: ['ear'] },
+        { id: 43,  label: 'Chance de Bônus EXP', unit: '%', levels: [2, 4, 6, 8, 20], slots: ['foots', 'neck', 'shield'] },
+        { id: 44,  label: 'Chance de Duplicar Yang', unit: '%', levels: [2, 4, 6, 8, 20], slots: ['foots', 'neck', 'shield'] },
+        { id: 45,  label: 'Chance de Duplicar Drops', unit: '%', levels: [2, 4, 6, 8, 20], slots: ['wrist', 'ear'] },
+        { id: 48,  label: 'Imune a Atordoamento', unit: '', levels: [1], slots: ['shield'] },
+        { id: 49,  label: 'Imune a Abrandamento', unit: '', levels: [1], slots: ['shield'] },
+        { id: 53,  label: 'Bônus de Ataque', unit: '', levels: [5, 10, 15, 30, 50], slots: ['body', 'costume'] },
+        { id: 54,  label: 'Bônus de Defesa', unit: '%', levels: [1, 2, 3, 4, 5], slots: ['pendant'] },
+        { id: 72,  label: 'Dano Médio (DM)', unit: '%', levels: [15, 30, 40, 50, 60], slots: ['weapon'] },
+        { id: 71,  label: 'Dano de Skill (DH)', unit: '%', levels: [5, 10, 15, 20, 25], slots: ['weapon'] },
+        { id: 85,  label: 'Resistência a Gelo', unit: '%', levels: [4, 8, 12, 15, 25], slots: ['pendant'] },
+        { id: 86,  label: 'Resistência à Terra', unit: '%', levels: [4, 8, 12, 15, 25], slots: ['pendant'] },
+        { id: 87,  label: 'Resistência às Trevas', unit: '%', levels: [4, 8, 12, 15, 25], slots: ['pendant'] },
+        { id: 103, label: 'Forte contra Insetos', unit: '%', levels: [4, 8, 12, 20, 30], slots: ['pendant'] },
+        { id: 104, label: 'Forte contra Monstros do Deserto', unit: '%', levels: [4, 8, 12, 20, 30], slots: ['pendant'] },
+        { id: 105, label: 'Quebra de Defesa Espada', unit: '%', levels: [1, 2, 3, 4, 5], slots: ['pendant'] },
+        { id: 106, label: 'Quebra de Defesa Duas Mãos', unit: '%', levels: [1, 2, 3, 4, 5], slots: ['pendant'] },
+        { id: 107, label: 'Quebra de Defesa Punhal', unit: '%', levels: [1, 2, 3, 4, 5], slots: ['pendant'] },
+        { id: 108, label: 'Quebra de Defesa Sinos', unit: '%', levels: [1, 2, 3, 4, 5], slots: ['pendant'] },
+        { id: 109, label: 'Quebra de Defesa Leques', unit: '%', levels: [1, 2, 3, 4, 5], slots: ['pendant'] },
+        { id: 110, label: 'Quebra de Defesa Arco', unit: '%', levels: [1, 2, 3, 4, 5], slots: ['pendant'] },
+        { id: 112, label: 'Resistência a Semi-Humanos', unit: '%', levels: [1, 2, 3, 4, 5], slots: ['pendant'] },
+    ];
+
+    // Bônus extras de ids_bonus_item.txt liberados no Modo Livre
+    const ITEM_ATTR_FREE_EXTRA = [
+        { id: 26, label: 'Recuperar MP a cada Hit', unit: '%', levels: [5, 10] },
+        { id: 40, label: 'Refletir Maldição', unit: '%', levels: [5, 10] },
+        { id: 42, label: 'Chance de Restaurar MP', unit: '%', levels: [5, 10] },
+        { id: 50, label: 'Imune a Quedas', unit: '', levels: [1] },
+        { id: 55, label: 'Bônus de Ataque Mágico', unit: '', levels: [20, 50] },
+        { id: 56, label: 'Bônus de Defesa Mágica', unit: '', levels: [20, 50] },
+        { id: 58, label: 'Bônus de Stamina', unit: '', levels: [50, 100] },
+        { id: 59, label: 'Forte contra Guerreiros', unit: '%', levels: [5, 10, 15] },
+        { id: 60, label: 'Forte contra Ninjas', unit: '%', levels: [5, 10, 15] },
+        { id: 61, label: 'Forte contra Shuras', unit: '%', levels: [5, 10, 15] },
+        { id: 62, label: 'Forte contra Shamans', unit: '%', levels: [5, 10, 15] },
+        { id: 63, label: 'Forte contra Monstros', unit: '%', levels: [5, 10, 20] },
+        { id: 65, label: 'Defesa', unit: '', levels: [10, 20, 50] },
+        { id: 66, label: 'Bônus de EXP', unit: '%', levels: [10, 20, 50] },
+        { id: 67, label: 'Bônus de Drop', unit: '%', levels: [10, 20, 50] },
+        { id: 68, label: 'Bônus de Drop de Yang', unit: '%', levels: [10, 20, 50] },
+        { id: 73, label: 'Resistência a Skills', unit: '%', levels: [5, 10, 15] },
+        { id: 74, label: 'Resistência ao Dano', unit: '%', levels: [5, 10, 15] },
+        { id: 78, label: 'Resistência a Guerreiros', unit: '%', levels: [5, 10] },
+        { id: 79, label: 'Resistência a Ninjas', unit: '%', levels: [5, 10] },
+        { id: 80, label: 'Resistência a Shuras', unit: '%', levels: [5, 10] },
+        { id: 81, label: 'Resistência a Shamans', unit: '%', levels: [5, 10] },
+    ];
+
+    // 6º e 7º Bônus Raros (extraídos de player.item_attr_rare do servidor)
+    const RARE_STD_SLOTS = ['weapon', 'body', 'wrist', 'foots', 'neck', 'head', 'shield', 'ear'];
+    const ITEM_ATTR_RARE = [
+        { id: 1,  label: 'MAX HP', unit: '', val: 500, slots: [...RARE_STD_SLOTS, 'pendant'] },
+        { id: 2,  label: 'MAX MP', unit: '', val: 50, slots: RARE_STD_SLOTS },
+        { id: 3,  label: 'VIT (Vitalidade)', unit: '', val: 5, slots: RARE_STD_SLOTS },
+        { id: 4,  label: 'INT (Inteligência)', unit: '', val: 5, slots: RARE_STD_SLOTS },
+        { id: 5,  label: 'STR (Força)', unit: '', val: 5, slots: RARE_STD_SLOTS },
+        { id: 6,  label: 'DEX (Destreza)', unit: '', val: 5, slots: RARE_STD_SLOTS },
+        { id: 7,  label: 'Velocidade de Ataque', unit: '%', val: 2, slots: RARE_STD_SLOTS },
+        { id: 8,  label: 'Velocidade de Movimento', unit: '%', val: 8, slots: RARE_STD_SLOTS },
+        { id: 15, label: 'Chance de Críticos', unit: '%', val: 5, slots: RARE_STD_SLOTS },
+        { id: 16, label: 'Chance de Perfurar Golpes', unit: '%', val: 5, slots: RARE_STD_SLOTS },
+        { id: 53, label: 'Bônus de Ataque', unit: '', val: 50, slots: RARE_STD_SLOTS },
+        { id: 63, label: 'Forte contra Monstros', unit: '%', val: 10, slots: [...RARE_STD_SLOTS, 'pendant'] },
+        { id: 59, label: 'Forte contra Guerreiros', unit: '%', val: 10, slots: RARE_STD_SLOTS },
+        { id: 60, label: 'Forte contra Ninjas', unit: '%', val: 10, slots: RARE_STD_SLOTS },
+        { id: 61, label: 'Forte contra Shuras', unit: '%', val: 10, slots: RARE_STD_SLOTS },
+        { id: 62, label: 'Forte contra Shamans', unit: '%', val: 10, slots: RARE_STD_SLOTS },
+        { id: 78, label: 'Resistência a Guerreiros', unit: '%', val: 5, slots: RARE_STD_SLOTS },
+        { id: 79, label: 'Resistência a Ninjas', unit: '%', val: 5, slots: RARE_STD_SLOTS },
+        { id: 80, label: 'Resistência a Shuras', unit: '%', val: 5, slots: RARE_STD_SLOTS },
+        { id: 81, label: 'Resistência a Shamans', unit: '%', val: 5, slots: RARE_STD_SLOTS },
+    ];
+
+    const ALL_ATTRS_BY_ID = new Map();
+    [...ITEM_ATTR_NORMAL, ...ITEM_ATTR_FREE_EXTRA, ...ITEM_ATTR_RARE].forEach(a => {
+        if (!ALL_ATTRS_BY_ID.has(a.id)) ALL_ATTRS_BY_ID.set(a.id, a);
+    });
+
+    const SOCKET_PRESETS = [
+        { label: '3 Slots Vazios', values: [1, 1, 1, 0, 0, 0] },
+        { label: 'Arma PvM +4',    values: [28437, 28433, 28434, 0, 0, 0] },
+        { label: 'Arma PvP +4',    values: [28430, 28431, 28432, 0, 0, 0] },
+        { label: 'Armadura +4',    values: [28440, 28441, 28442, 0, 0, 0] },
+        { label: 'Zerar Sockets',  values: [0, 0, 0, 0, 0, 0] },
+    ];
+
+    // Mapa rápido de catálogo numérico para lookup + detecção de refino (+0..+9)
+    const catalogByNumericId = new Map();
+    catalogEntries.forEach(e => {
+        if (e.isNum && !catalogByNumericId.has(e.displayId)) {
+            catalogByNumericId.set(e.displayId, e);
+        }
+    });
+
+    function inferEquipType(type, subtype) {
+        if (type === 1) return subtype === 6 ? 'free' : 'weapon';
+        if (type === 2) {
+            const armorMap = { 0: 'body', 1: 'head', 2: 'shield', 3: 'wrist', 4: 'foots', 5: 'neck', 6: 'ear', 7: 'pendant' };
+            return armorMap[subtype] || 'free';
+        }
+        if (type === 28) {
+            if (subtype === 0) return 'costume';
+            if (subtype === 1) return 'hair';
+        }
+        return 'free';
+    }
+
+    function resolveItemByVnum(vnum) {
+        if (!Number.isFinite(vnum) || vnum <= 0) return null;
+        const exact = catalogByNumericId.get(vnum);
+        if (exact) {
+            return {
+                vnum,
+                name: exact.itemName || `Item #${vnum}`,
+                iconFile: exact.iconFile,
+                equipType: inferEquipType(exact.itemType, exact.itemSubtype),
+                inferred: false,
+            };
+        }
+        // Tenta inferir nível de refino (+1..+9) pela base terminada em 0 (ex.: 189 -> 180)
+        const baseVnum = Math.floor(vnum / 10) * 10;
+        const plus = vnum - baseVnum;
+        const baseEntry = catalogByNumericId.get(baseVnum);
+        if (baseEntry && plus > 0 && plus <= 9 && (baseEntry.itemType === 1 || baseEntry.itemType === 2)) {
+            const baseName = baseEntry.itemName || `Item #${baseVnum}`;
+            const refinedName = /\+0$/.test(baseName)
+                ? baseName.replace(/\+0$/, `+${plus}`)
+                : `${baseName} (+${plus})`;
+            return {
+                vnum,
+                name: refinedName,
+                iconFile: baseEntry.iconFile,
+                equipType: inferEquipType(baseEntry.itemType, baseEntry.itemSubtype),
+                inferred: true,
+            };
+        }
+        // Verifica se existe em itemNames/itemTypes mesmo fora do catalogEntries
+        const knownType = (typeof itemTypes !== 'undefined' && itemTypes[vnum] !== undefined) ? itemTypes[vnum] : null;
+        const knownSub = (typeof itemSubtypes !== 'undefined' && itemSubtypes[vnum] !== undefined) ? itemSubtypes[vnum] : null;
+        const knownName = (typeof itemNames !== 'undefined' && itemNames[vnum]) ? itemNames[vnum] : null;
+        if (knownName || knownType !== null) {
+            return {
+                vnum,
+                name: knownName || `Item #${vnum}`,
+                iconFile: null,
+                equipType: inferEquipType(knownType, knownSub),
+                inferred: false,
+            };
+        }
+        return { vnum, name: `Item #${vnum}`, iconFile: null, equipType: null, inferred: false };
+    }
+
+    // Elementos DOM da Aba 4
+    const creatorVnumInput = document.getElementById('creator-vnum');
+    const creatorSearchInput = document.getElementById('creator-item-search');
+    const creatorSuggestions = document.getElementById('creator-suggestions');
+    const creatorEquipSelect = document.getElementById('creator-equip-type');
+    const creatorFreeMode = document.getElementById('creator-free-mode');
+    const creatorDetectedBadge = document.getElementById('creator-detected-badge');
+    const creatorNormalContainer = document.getElementById('creator-normal-attrs');
+    const creatorRareContainer = document.getElementById('creator-rare-attrs');
+    const creatorClearNormalBtn = document.getElementById('creator-clear-normal');
+    const creatorClearRareBtn = document.getElementById('creator-clear-rare');
+    const creatorSocketPresets = document.getElementById('creator-socket-presets');
+    const creatorSocketsGrid = document.getElementById('creator-sockets-grid');
+    const creatorPreviewVnum = document.getElementById('creator-preview-vnum');
+    const creatorPreviewIcon = document.getElementById('creator-preview-icon');
+    const creatorPreviewTooltip = document.getElementById('creator-preview-tooltip');
+    const creatorModeInsertBtn = document.getElementById('creator-mode-insert');
+    const creatorModeUpdateBtn = document.getElementById('creator-mode-update');
+    const creatorInsertFields = document.getElementById('creator-insert-fields');
+    const creatorUpdateFields = document.getElementById('creator-update-fields');
+    const creatorOwnerId = document.getElementById('creator-owner-id');
+    const creatorOwnerHint = document.getElementById('creator-owner-hint');
+    const creatorWindow = document.getElementById('creator-window');
+    const creatorPos = document.getElementById('creator-pos');
+    const creatorCount = document.getElementById('creator-count');
+    const creatorPrice = document.getElementById('creator-price');
+    const creatorCustomId = document.getElementById('creator-custom-id');
+    const creatorTargetId = document.getElementById('creator-target-id');
+    const creatorUpdVnum = document.getElementById('creator-upd-vnum');
+    const creatorUpdSockets = document.getElementById('creator-upd-sockets');
+    const creatorUpdLoc = document.getElementById('creator-upd-loc');
+    const creatorSqlOutput = document.getElementById('creator-sql-output');
+    const creatorCopySqlBtn = document.getElementById('creator-copy-sql');
+    const creatorResetAllBtn = document.getElementById('creator-reset-all');
+
+    const creatorState = {
+        vnum: 0,
+        itemInfo: null,
+        equipType: 'weapon',
+        freeMode: false,
+        sqlMode: 'INSERT',
+        attrs: Array.from({ length: 7 }, () => ({ type: 0, value: 0 })),
+        sockets: [0, 0, 0, 0, 0, 0],
+    };
+
+    const creatorAttrRows = [];
+    const creatorSocketInputs = [];
+
+    function getAllowedNormalAttrs() {
+        if (creatorState.freeMode || creatorState.equipType === 'free') {
+            return [...ITEM_ATTR_NORMAL, ...ITEM_ATTR_FREE_EXTRA].sort((a, b) => a.id - b.id);
+        }
+        return ITEM_ATTR_NORMAL.filter(a => a.slots.includes(creatorState.equipType));
+    }
+
+    function getAllowedRareAttrs() {
+        if (creatorState.freeMode || creatorState.equipType === 'free') {
+            return ITEM_ATTR_RARE;
+        }
+        return ITEM_ATTR_RARE.filter(a => a.slots.includes(creatorState.equipType));
+    }
+
+    function updateCreatorHeaderCount() {
+        if (activeMainTab !== 'creator') return;
+        const activeBonuses = creatorState.attrs.filter(a => a.type > 0).length;
+        const vLabel = creatorState.vnum > 0 ? `vnum ${creatorState.vnum}` : 'Sem item';
+        imageCount.textContent = `${creatorState.sqlMode}  ·  ${vLabel}  ·  ${activeBonuses} bônus`;
+    }
+
+    function refreshAttrSelectOptions() {
+        const normalAllowed = getAllowedNormalAttrs();
+        const rareAllowed = getAllowedRareAttrs();
+
+        const usedNormalIds = new Set(
+            creatorState.attrs.slice(0, 5).map(a => a.type).filter(id => id > 0)
+        );
+        const usedRareIds = new Set(
+            creatorState.attrs.slice(5, 7).map(a => a.type).filter(id => id > 0)
+        );
+
+        creatorAttrRows.forEach(row => {
+            const idx = row.index;
+            const isRare = idx >= 5;
+            const allowedList = isRare ? rareAllowed : normalAllowed;
+            const usedSet = isRare ? usedRareIds : usedNormalIds;
+            const currentId = creatorState.attrs[idx].type;
+
+            // Se mudou de categoria e o bônus atual não é mais permitido (e não está em modo livre), limpa
+            const stillValid = currentId === 0 || allowedList.some(a => a.id === currentId);
+            if (!stillValid) {
+                creatorState.attrs[idx] = { type: 0, value: 0 };
+                row.valInput.value = '0';
+            }
+
+            const selectedId = creatorState.attrs[idx].type;
+            row.select.replaceChildren();
+
+            const noneOpt = document.createElement('option');
+            noneOpt.value = '0';
+            noneOpt.textContent = isRare
+                ? `— Sem ${idx + 1}º bônus raro —`
+                : `— Sem ${idx + 1}º bônus —`;
+            row.select.appendChild(noneOpt);
+
+            if (allowedList.length === 0) {
+                const emptyOpt = document.createElement('option');
+                emptyOpt.value = '0';
+                emptyOpt.disabled = true;
+                emptyOpt.textContent = 'Nenhum bônus raro padrão para este tipo (ative Modo Livre)';
+                row.select.appendChild(emptyOpt);
+            } else {
+                allowedList.forEach(a => {
+                    const opt = document.createElement('option');
+                    opt.value = String(a.id);
+                    const isDup = !creatorState.freeMode && a.id !== selectedId && usedSet.has(a.id);
+                    opt.disabled = isDup;
+                    opt.textContent = `${String(a.id).padStart(2, '0')} — ${a.label}${isDup ? ' (já usado)' : ''}`;
+                    row.select.appendChild(opt);
+                });
+            }
+
+            row.select.value = String(selectedId);
+
+            // Atualizar pílulas de valores lv1..lv5
+            row.pillsWrap.replaceChildren();
+            const attrDef = allowedList.find(a => a.id === selectedId);
+            if (attrDef) {
+                const lvList = isRare ? [attrDef.val] : (attrDef.levels || []);
+                lvList.forEach(v => {
+                    const pill = document.createElement('button');
+                    pill.type = 'button';
+                    pill.className = 'creator-lv-pill' + (creatorState.attrs[idx].value === v ? ' active' : '');
+                    pill.textContent = `${v}${attrDef.unit || ''}`;
+                    pill.addEventListener('click', () => {
+                        creatorState.attrs[idx].value = v;
+                        row.valInput.value = String(v);
+                        refreshAttrSelectOptions();
+                        renderCreatorPreviewAndSql();
+                    });
+                    row.pillsWrap.appendChild(pill);
+                });
+            }
+        });
+    }
+
+    function buildAttrRow(index, isRare) {
+        const wrap = document.createElement('div');
+        wrap.className = 'creator-attr-row' + (isRare ? ' is-rare' : '');
+
+        const top = document.createElement('div');
+        top.className = 'creator-attr-top';
+
+        const badge = document.createElement('span');
+        badge.className = 'creator-slot-num';
+        badge.textContent = `${index + 1}º`;
+
+        const select = document.createElement('select');
+        select.className = 'creator-select creator-attr-select';
+        select.setAttribute('aria-label', `${index + 1}º bônus do item`);
+
+        const valInput = document.createElement('input');
+        valInput.type = 'number';
+        valInput.className = 'flag-num-input creator-attr-val';
+        valInput.value = '0';
+        valInput.placeholder = 'Valor';
+        valInput.setAttribute('aria-label', `Valor do ${index + 1}º bônus`);
+
+        const clearBtn = document.createElement('button');
+        clearBtn.type = 'button';
+        clearBtn.className = 'flag-clear-btn';
+        clearBtn.textContent = '×';
+        clearBtn.title = `Limpar ${index + 1}º bônus`;
+
+        top.append(badge, select, valInput, clearBtn);
+
+        const pillsWrap = document.createElement('div');
+        pillsWrap.className = 'creator-lv-pills';
+
+        wrap.append(top, pillsWrap);
+
+        select.addEventListener('change', () => {
+            const newId = parseInt(select.value, 10) || 0;
+            creatorState.attrs[index].type = newId;
+            if (newId === 0) {
+                creatorState.attrs[index].value = 0;
+                valInput.value = '0';
+            } else {
+                const list = isRare ? getAllowedRareAttrs() : getAllowedNormalAttrs();
+                const def = list.find(a => a.id === newId);
+                const suggested = def ? (isRare ? def.val : def.levels[def.levels.length - 1]) : 0;
+                creatorState.attrs[index].value = suggested;
+                valInput.value = String(suggested);
+            }
+            refreshAttrSelectOptions();
+            renderCreatorPreviewAndSql();
+        });
+
+        valInput.addEventListener('input', () => {
+            const parsed = parseInt(valInput.value, 10);
+            creatorState.attrs[index].value = isNaN(parsed) ? 0 : parsed;
+            refreshAttrSelectOptions();
+            renderCreatorPreviewAndSql();
+        });
+
+        clearBtn.addEventListener('click', () => {
+            creatorState.attrs[index] = { type: 0, value: 0 };
+            valInput.value = '0';
+            refreshAttrSelectOptions();
+            renderCreatorPreviewAndSql();
+        });
+
+        creatorAttrRows.push({ index, isRare, select, valInput, pillsWrap });
+        return wrap;
+    }
+
+    function generateItemSql() {
+        const vnum = creatorState.vnum || 0;
+        const ownerId = parseInt(creatorOwnerId?.value, 10) || 0;
+        const win = creatorWindow?.value || 'INVENTORY';
+        const pos = parseInt(creatorPos?.value, 10) || 0;
+        const count = Math.min(255, Math.max(1, parseInt(creatorCount?.value, 10) || 1));
+        const price = Math.max(0, parseInt(creatorPrice?.value, 10) || 0);
+        const customIdRaw = creatorCustomId?.value.trim() || '';
+        const customId = customIdRaw ? parseInt(customIdRaw, 10) : null;
+
+        const s = creatorState.sockets;
+        const a = creatorState.attrs;
+
+        if (creatorState.sqlMode === 'INSERT') {
+            const cols = [];
+            const vals = [];
+
+            if (customId && Number.isFinite(customId) && customId > 0) {
+                cols.push('`id`');
+                vals.push(String(customId));
+            }
+
+            cols.push(
+                '`owner_id`', '`window`', '`pos`', '`count`', '`vnum`',
+                '`socket0`', '`socket1`', '`socket2`', '`socket3`', '`socket4`', '`socket5`',
+                '`attrtype0`', '`attrvalue0`', '`attrtype1`', '`attrvalue1`',
+                '`attrtype2`', '`attrvalue2`', '`attrtype3`', '`attrvalue3`',
+                '`attrtype4`', '`attrvalue4`', '`attrtype5`', '`attrvalue5`',
+                '`attrtype6`', '`attrvalue6`', '`price`'
+            );
+
+            vals.push(
+                String(ownerId), `'${win}'`, String(pos), String(count), String(vnum),
+                ...s.map(v => String(v)),
+                String(a[0].type), String(a[0].value), String(a[1].type), String(a[1].value),
+                String(a[2].type), String(a[2].value), String(a[3].type), String(a[3].value),
+                String(a[4].type), String(a[4].value), String(a[5].type), String(a[5].value),
+                String(a[6].type), String(a[6].value), String(price)
+            );
+
+            const itemComment = creatorState.itemInfo ? `-- ${creatorState.itemInfo.name} (vnum ${vnum})\n` : '';
+            return `${itemComment}INSERT INTO player.item (\n    ${cols.join(', ')}\n) VALUES (\n    ${vals.join(', ')}\n);`;
+        }
+
+        // Modo UPDATE
+        const targetIdRaw = creatorTargetId?.value.trim() || '';
+        const targetId = targetIdRaw && !isNaN(parseInt(targetIdRaw, 10))
+            ? parseInt(targetIdRaw, 10)
+            : '<ID_DO_ITEM>';
+
+        const sets = [];
+        if (creatorUpdLoc?.checked) {
+            sets.push(`    \`owner_id\` = ${ownerId}, \`window\` = '${win}', \`pos\` = ${pos}`);
+        }
+        if (creatorUpdVnum?.checked) {
+            sets.push(`    \`vnum\` = ${vnum}, \`count\` = ${count}`);
+        }
+        if (creatorUpdSockets?.checked) {
+            sets.push(`    \`socket0\` = ${s[0]}, \`socket1\` = ${s[1]}, \`socket2\` = ${s[2]}, \`socket3\` = ${s[3]}, \`socket4\` = ${s[4]}, \`socket5\` = ${s[5]}`);
+        }
+
+        for (let i = 0; i < 7; i++) {
+            sets.push(`    \`attrtype${i}\` = ${a[i].type}, \`attrvalue${i}\` = ${a[i].value}`);
+        }
+
+        const headerComment = targetId === '<ID_DO_ITEM>'
+            ? '-- Informe acima o ID da linha em player.item antes de executar\n'
+            : (creatorState.itemInfo ? `-- Atualizar ${creatorState.itemInfo.name} (linha id=${targetId})\n` : '');
+
+        return `${headerComment}UPDATE player.item\nSET\n${sets.join(',\n')}\nWHERE \`id\` = ${targetId};`;
+    }
+
+    function renderCreatorPreviewAndSql() {
+        // 1. Preview do ícone e tooltip estilo Metin2
+        if (creatorPreviewVnum) {
+            creatorPreviewVnum.textContent = creatorState.vnum > 0 ? `vnum: ${creatorState.vnum}` : 'vnum: —';
+        }
+
+        if (creatorPreviewIcon) {
+            creatorPreviewIcon.replaceChildren();
+            if (creatorState.itemInfo && creatorState.itemInfo.iconFile) {
+                const img = document.createElement('img');
+                img.src = `img/${creatorState.itemInfo.iconFile}`;
+                img.alt = creatorState.itemInfo.name;
+                creatorPreviewIcon.appendChild(img);
+            } else {
+                const span = document.createElement('span');
+                span.className = 'creator-preview-empty-icon';
+                span.textContent = creatorState.vnum > 0 ? '📦' : '⚒️';
+                creatorPreviewIcon.appendChild(span);
+            }
+        }
+
+        if (creatorPreviewTooltip) {
+            creatorPreviewTooltip.replaceChildren();
+            const title = document.createElement('div');
+            title.className = 'ingame-title';
+            title.textContent = creatorState.itemInfo ? creatorState.itemInfo.name : 'Selecione um item';
+            creatorPreviewTooltip.appendChild(title);
+
+            const typeSub = document.createElement('div');
+            typeSub.className = 'ingame-sub';
+            const catLabel = EQUIP_TYPE_LABELS[creatorState.equipType] || creatorState.equipType;
+            typeSub.textContent = creatorState.vnum > 0
+                ? `${catLabel} · Qtd: ${creatorCount?.value || 1}`
+                : 'Digite o ID ou nome ao lado';
+            creatorPreviewTooltip.appendChild(typeSub);
+
+            const activeAttrs = creatorState.attrs
+                .map((a, idx) => ({ ...a, idx }))
+                .filter(a => a.type > 0);
+
+            if (activeAttrs.length > 0) {
+                const sep = document.createElement('div');
+                sep.className = 'ingame-sep';
+                creatorPreviewTooltip.appendChild(sep);
+
+                activeAttrs.forEach(a => {
+                    const def = ALL_ATTRS_BY_ID.get(a.type);
+                    const line = document.createElement('div');
+                    line.className = a.idx >= 5 ? 'ingame-bonus-rare' : 'ingame-bonus-normal';
+                    const name = def ? def.label : `Bônus #${a.type}`;
+                    const unit = def ? def.unit : '';
+                    const sign = a.value >= 0 ? '+' : '';
+                    line.textContent = (a.type === 48 || a.type === 49 || a.type === 50)
+                        ? name
+                        : `${name} ${sign}${a.value}${unit}`;
+                    creatorPreviewTooltip.appendChild(line);
+                });
+            }
+        }
+
+        // 2. Atualizar SQL
+        if (creatorSqlOutput) {
+            creatorSqlOutput.textContent = generateItemSql();
+        }
+
+        updateCreatorHeaderCount();
+    }
+
+    function selectCreatorVnum(vnum, autoDetectType = true) {
+        creatorState.vnum = vnum > 0 ? vnum : 0;
+        const info = vnum > 0 ? resolveItemByVnum(vnum) : null;
+        creatorState.itemInfo = info;
+
+        if (creatorDetectedBadge) {
+            if (!info) {
+                creatorDetectedBadge.textContent = 'Nenhum item';
+            } else if (info.equipType && info.equipType !== 'free') {
+                creatorDetectedBadge.textContent = `Detectado: ${EQUIP_TYPE_LABELS[info.equipType]}`;
+            } else {
+                creatorDetectedBadge.textContent = `ID #${vnum}`;
+            }
+        }
+
+        if (autoDetectType && info && info.equipType) {
+            creatorState.equipType = info.equipType;
+            if (creatorEquipSelect) creatorEquipSelect.value = info.equipType;
+        }
+
+        refreshAttrSelectOptions();
+        renderCreatorPreviewAndSql();
+    }
+
+    // Montar UI inicial da Aba 4
+    if (creatorNormalContainer && creatorRareContainer) {
+        for (let i = 0; i < 5; i++) {
+            creatorNormalContainer.appendChild(buildAttrRow(i, false));
+        }
+        for (let i = 5; i < 7; i++) {
+            creatorRareContainer.appendChild(buildAttrRow(i, true));
+        }
+    }
+
+    if (creatorSocketPresets && creatorSocketsGrid) {
+        SOCKET_PRESETS.forEach(p => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'gm-quick-chip';
+            btn.textContent = p.label;
+            btn.addEventListener('click', () => {
+                p.values.forEach((v, idx) => {
+                    creatorState.sockets[idx] = v;
+                    if (creatorSocketInputs[idx]) creatorSocketInputs[idx].value = String(v);
+                });
+                flashCopiedElement(btn);
+                renderCreatorPreviewAndSql();
+            });
+            creatorSocketPresets.appendChild(btn);
+        });
+
+        for (let i = 0; i < 6; i++) {
+            const field = document.createElement('div');
+            field.className = 'creator-field';
+            field.innerHTML = `<label class="flag-io-label" for="creator-socket-${i}">socket${i}</label>`;
+            const inp = document.createElement('input');
+            inp.type = 'number';
+            inp.min = '0';
+            inp.step = '1';
+            inp.id = `creator-socket-${i}`;
+            inp.className = 'flag-num-input';
+            inp.value = '0';
+            inp.addEventListener('input', () => {
+                const val = parseInt(inp.value, 10);
+                creatorState.sockets[i] = isNaN(val) || val < 0 ? 0 : val;
+                renderCreatorPreviewAndSql();
+            });
+            field.appendChild(inp);
+            creatorSocketsGrid.appendChild(field);
+            creatorSocketInputs.push(inp);
+        }
+    }
+
+    // Eventos de seleção de item (VNUM + Autocomplete por nome)
+    if (creatorVnumInput) {
+        creatorVnumInput.addEventListener('input', () => {
+            const val = parseInt(creatorVnumInput.value, 10);
+            selectCreatorVnum(isNaN(val) ? 0 : val, true);
+        });
+    }
+
+    if (creatorSearchInput && creatorSuggestions) {
+        creatorSearchInput.addEventListener('input', () => {
+            const q = normalizeText(creatorSearchInput.value.trim());
+            creatorSuggestions.replaceChildren();
+            if (q.length < 2) {
+                creatorSuggestions.classList.add('hidden');
+                return;
+            }
+            const matches = [];
+            for (let i = 0; i < catalogEntries.length && matches.length < 10; i++) {
+                const e = catalogEntries[i];
+                if (!e.isNum || !e.itemName) continue;
+                if (normalizeText(e.itemName).includes(q) || String(e.displayId).includes(q)) {
+                    matches.push(e);
+                }
+            }
+            if (matches.length === 0) {
+                creatorSuggestions.classList.add('hidden');
+                return;
+            }
+            matches.forEach(e => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'creator-suggestion-item';
+                btn.setAttribute('role', 'option');
+                const iconHtml = e.iconFile
+                    ? `<img src="img/${escapeHtml(e.iconFile)}" alt="" loading="lazy">`
+                    : `<span class="creator-sugg-fallback">📦</span>`;
+                btn.innerHTML = `${iconHtml}<span class="creator-sugg-name">${escapeHtml(e.itemName)}</span><code class="creator-sugg-id">#${e.displayId}</code>`;
+                btn.addEventListener('click', () => {
+                    if (creatorVnumInput) creatorVnumInput.value = String(e.displayId);
+                    creatorSearchInput.value = e.itemName;
+                    creatorSuggestions.classList.add('hidden');
+                    selectCreatorVnum(e.displayId, true);
+                });
+                creatorSuggestions.appendChild(btn);
+            });
+            creatorSuggestions.classList.remove('hidden');
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.creator-autocomplete')) {
+                creatorSuggestions.classList.add('hidden');
+            }
+        });
+    }
+
+    if (creatorEquipSelect) {
+        creatorEquipSelect.addEventListener('change', () => {
+            creatorState.equipType = creatorEquipSelect.value;
+            refreshAttrSelectOptions();
+            renderCreatorPreviewAndSql();
+        });
+    }
+
+    if (creatorFreeMode) {
+        creatorFreeMode.addEventListener('change', () => {
+            creatorState.freeMode = creatorFreeMode.checked;
+            refreshAttrSelectOptions();
+            renderCreatorPreviewAndSql();
+        });
+    }
+
+    if (creatorClearNormalBtn) {
+        creatorClearNormalBtn.addEventListener('click', () => {
+            for (let i = 0; i < 5; i++) {
+                creatorState.attrs[i] = { type: 0, value: 0 };
+                if (creatorAttrRows[i]) creatorAttrRows[i].valInput.value = '0';
+            }
+            refreshAttrSelectOptions();
+            renderCreatorPreviewAndSql();
+        });
+    }
+
+    if (creatorClearRareBtn) {
+        creatorClearRareBtn.addEventListener('click', () => {
+            for (let i = 5; i < 7; i++) {
+                creatorState.attrs[i] = { type: 0, value: 0 };
+                if (creatorAttrRows[i]) creatorAttrRows[i].valInput.value = '0';
+            }
+            refreshAttrSelectOptions();
+            renderCreatorPreviewAndSql();
+        });
+    }
+
+    function setCreatorSqlMode(mode) {
+        creatorState.sqlMode = mode;
+        const isInsert = mode === 'INSERT';
+        if (creatorModeInsertBtn) {
+            creatorModeInsertBtn.classList.toggle('active', isInsert);
+            creatorModeInsertBtn.setAttribute('aria-selected', isInsert ? 'true' : 'false');
+        }
+        if (creatorModeUpdateBtn) {
+            creatorModeUpdateBtn.classList.toggle('active', !isInsert);
+            creatorModeUpdateBtn.setAttribute('aria-selected', !isInsert ? 'true' : 'false');
+        }
+        if (creatorInsertFields) creatorInsertFields.classList.toggle('hidden', !isInsert);
+        if (creatorUpdateFields) creatorUpdateFields.classList.toggle('hidden', isInsert);
+        renderCreatorPreviewAndSql();
+    }
+
+    if (creatorModeInsertBtn) creatorModeInsertBtn.addEventListener('click', () => setCreatorSqlMode('INSERT'));
+    if (creatorModeUpdateBtn) creatorModeUpdateBtn.addEventListener('click', () => setCreatorSqlMode('UPDATE'));
+
+    [creatorOwnerId, creatorWindow, creatorPos, creatorCount, creatorPrice, creatorCustomId, creatorTargetId, creatorUpdVnum, creatorUpdSockets, creatorUpdLoc].forEach(el => {
+        if (!el) return;
+        const evt = el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input';
+        el.addEventListener(evt, () => {
+            if (el === creatorWindow && creatorOwnerHint) {
+                const isAccountOwner = creatorWindow.value === 'SAFEBOX' || creatorWindow.value === 'MALL';
+                creatorOwnerHint.textContent = isAccountOwner ? '(account_id)' : '(player.id)';
+            }
+            renderCreatorPreviewAndSql();
+        });
+    });
+
+    if (creatorCopySqlBtn) {
+        creatorCopySqlBtn.addEventListener('click', async () => {
+            const sqlText = generateItemSql();
+            if (await copyToClipboard(sqlText)) {
+                flashCopiedElement(creatorCopySqlBtn);
+                showToast(`SQL ${creatorState.sqlMode} `, 'copiado', ' para a área de transferência!');
+            }
+        });
+    }
+
+    if (creatorResetAllBtn) {
+        creatorResetAllBtn.addEventListener('click', () => {
+            if (creatorVnumInput) creatorVnumInput.value = '';
+            if (creatorSearchInput) creatorSearchInput.value = '';
+            if (creatorEquipSelect) creatorEquipSelect.value = 'weapon';
+            if (creatorFreeMode) creatorFreeMode.checked = false;
+            creatorState.vnum = 0;
+            creatorState.itemInfo = null;
+            creatorState.equipType = 'weapon';
+            creatorState.freeMode = false;
+            creatorState.attrs = Array.from({ length: 7 }, () => ({ type: 0, value: 0 }));
+            creatorState.sockets = [0, 0, 0, 0, 0, 0];
+            creatorAttrRows.forEach(r => { r.valInput.value = '0'; });
+            creatorSocketInputs.forEach(inp => { inp.value = '0'; });
+            if (creatorOwnerId) creatorOwnerId.value = '1';
+            if (creatorWindow) creatorWindow.value = 'INVENTORY';
+            if (creatorOwnerHint) creatorOwnerHint.textContent = '(player.id)';
+            if (creatorPos) creatorPos.value = '0';
+            if (creatorCount) creatorCount.value = '1';
+            if (creatorPrice) creatorPrice.value = '0';
+            if (creatorCustomId) creatorCustomId.value = '';
+            if (creatorTargetId) creatorTargetId.value = '';
+            if (creatorDetectedBadge) creatorDetectedBadge.textContent = 'Nenhum item';
+            refreshAttrSelectOptions();
+            renderCreatorPreviewAndSql();
+            showToast('Forja SQL ', 'limpa', '!');
+        });
+    }
+
+    // Inicializar selects e SQL inicial da Aba 4
+    refreshAttrSelectOptions();
+    renderCreatorPreviewAndSql();
+
+    // ── Alternância entre Abas Principais (Itens ↔ Comandos GM ↔ Calc. Flags ↔ Criar Item)
     function switchMainTab(tabName, updateUrl = true) {
-        if (tabName !== 'items' && tabName !== 'gm' && tabName !== 'flags') return;
+        if (tabName !== 'items' && tabName !== 'gm' && tabName !== 'flags' && tabName !== 'creator') return;
         activeMainTab = tabName;
 
         const isItems = tabName === 'items';
         const isGm = tabName === 'gm';
         const isFlags = tabName === 'flags';
+        const isCreator = tabName === 'creator';
 
         if (tabItemsBtn) {
             tabItemsBtn.classList.toggle('active', isItems);
@@ -1718,10 +2528,15 @@ document.addEventListener("DOMContentLoaded", () => {
             tabFlagsBtn.classList.toggle('active', isFlags);
             tabFlagsBtn.setAttribute('aria-selected', isFlags ? 'true' : 'false');
         }
+        if (tabCreatorBtn) {
+            tabCreatorBtn.classList.toggle('active', isCreator);
+            tabCreatorBtn.setAttribute('aria-selected', isCreator ? 'true' : 'false');
+        }
 
         if (panelItems) panelItems.classList.toggle('hidden', !isItems);
         if (panelGm) panelGm.classList.toggle('hidden', !isGm);
         if (panelFlags) panelFlags.classList.toggle('hidden', !isFlags);
+        if (panelCreator) panelCreator.classList.toggle('hidden', !isCreator);
 
         // Ocultar tooltip de item ao mudar de aba
         tooltip.classList.add('hidden');
@@ -1742,18 +2557,26 @@ document.addEventListener("DOMContentLoaded", () => {
             if (updateUrl) {
                 syncFlagsUrl();
             }
+        } else if (isCreator) {
+            updateCreatorHeaderCount();
+            if (updateUrl) {
+                history.replaceState(null, '', `${location.pathname}#creator`);
+            }
         }
     }
 
     if (tabItemsBtn) tabItemsBtn.addEventListener('click', () => switchMainTab('items'));
     if (tabGmBtn) tabGmBtn.addEventListener('click', () => switchMainTab('gm'));
     if (tabFlagsBtn) tabFlagsBtn.addEventListener('click', () => switchMainTab('flags'));
+    if (tabCreatorBtn) tabCreatorBtn.addEventListener('click', () => switchMainTab('creator'));
 
     // ── Restaurar aba ou filtro da URL (query params ou hash) ─────────────────
     const initialSearchParams = new URLSearchParams(location.search);
     const hasFlagParams = initialSearchParams.has('antiflag') || initialSearchParams.has('flag') || initialSearchParams.has('wearflag');
     const hashFilter = location.hash.replace('#', '');
-    if (hashFilter === 'flags' || hasFlagParams) {
+    if (hashFilter === 'creator') {
+        switchMainTab('creator', false);
+    } else if (hashFilter === 'flags' || hasFlagParams) {
         switchMainTab('flags', false);
     } else if (hashFilter === 'gm') {
         switchMainTab('gm', false);
