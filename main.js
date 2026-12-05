@@ -1,5 +1,8 @@
 document.addEventListener("DOMContentLoaded", () => {
     const gallery = document.getElementById("gallery");
+    const gallerySentinel = document.getElementById("gallery-sentinel");
+    const gallerySentinelText = document.getElementById("gallery-sentinel-text");
+    const galleryLoadMoreBtn = document.getElementById("gallery-load-more");
     const imageCount = document.getElementById("image-count");
     const tooltip = document.getElementById("custom-tooltip");
     const copyToast = document.getElementById("copy-toast");
@@ -191,40 +194,72 @@ document.addEventListener("DOMContentLoaded", () => {
         </svg>
     `;
 
-    // ── Renderizar galeria + índice pré-computado em memória ──────────────────
+    // ── Índice pré-computado em memória + renderização incremental em lotes ───
+    const GALLERY_BATCH_SIZE = 80;
+    const ABOVE_FOLD_COUNT = 24;
     let namedCount = 0;
     const indexedItems = [];
-    const fragment = document.createDocumentFragment();
 
-    catalogEntries.forEach(entry => {
+    catalogEntries.forEach((entry, idx) => {
         const { displayId, rawId, iconFile, itemName, itemType, itemSubtype, meta } = entry;
 
         if (itemName) namedCount++;
 
-        const cardLabel = itemName || `#${displayId}`;
-        const safeName = itemName ? escapeHtml(itemName) : '';
-        const safeMeta = meta ? `<span class="tooltip-meta">${escapeHtml(meta)}</span>` : '';
-        const tooltipHtml = itemName
-            ? `<span class="tooltip-name">${safeName}</span>${safeMeta}<span class="tooltip-id">ID: ${displayId}</span><span class="tooltip-hint">Clique para copiar o ID</span>`
-            : `<span class="tooltip-id">ID: ${displayId}</span><span class="tooltip-hint">Clique para copiar o ID</span>`;
+        indexedItems.push({
+            idx,
+            displayId,
+            rawId,
+            iconFile,
+            itemName,
+            meta,
+            cardLabel: itemName || `#${displayId}`,
+            idStr: String(displayId).toLowerCase(),
+            rawIdStr: rawId.toLowerCase(),
+            searchName: itemName ? normalizeText(itemName) : '',
+            type: itemType,
+            subtype: itemSubtype,
+            tooltipHtml: null,
+        });
+    });
 
-        // Criar card
+    let filteredItems = indexedItems;
+    let renderedCount = 0;
+    let itemsTabInitialized = false;
+    let hoveredItemEl = null;
+    let galleryObserver = null;
+
+    function getItemTooltipHtml(item) {
+        if (item.tooltipHtml === null) {
+            const safeName = item.itemName ? escapeHtml(item.itemName) : '';
+            const safeMeta = item.meta ? `<span class="tooltip-meta">${escapeHtml(item.meta)}</span>` : '';
+            item.tooltipHtml = item.itemName
+                ? `<span class="tooltip-name">${safeName}</span>${safeMeta}<span class="tooltip-id">ID: ${item.displayId}</span><span class="tooltip-hint">Clique para copiar o ID</span>`
+                : `<span class="tooltip-id">ID: ${item.displayId}</span><span class="tooltip-hint">Clique para copiar o ID</span>`;
+        }
+        return item.tooltipHtml;
+    }
+
+    function createItemCard(item, isAboveFold) {
         const itemDiv = document.createElement('div');
         itemDiv.className = 'gallery-item';
-        itemDiv.dataset.id = displayId;
-        itemDiv.dataset.name = itemName || '';
-        itemDiv.dataset.type = itemType !== null ? itemType : 'unknown';
-        if (itemSubtype !== null) itemDiv.dataset.subtype = itemSubtype;
+        itemDiv.dataset.idx = item.idx;
+        itemDiv.dataset.id = item.displayId;
+        itemDiv.dataset.name = item.itemName || '';
+        itemDiv.dataset.type = item.type !== null ? item.type : 'unknown';
+        if (item.subtype !== null) itemDiv.dataset.subtype = item.subtype;
         itemDiv.tabIndex = 0;
         itemDiv.setAttribute('role', 'button');
-        itemDiv.setAttribute('aria-label', itemName ? `Copiar ID ${displayId} (${itemName})` : `Copiar ID ${displayId}`);
-        if (!itemName) itemDiv.classList.add('no-name');
+        itemDiv.setAttribute('aria-label', item.itemName ? `Copiar ID ${item.displayId} (${item.itemName})` : `Copiar ID ${item.displayId}`);
+        if (!item.itemName) itemDiv.classList.add('no-name');
 
-        if (iconFile) {
+        if (item.iconFile) {
             const img = document.createElement('img');
-            img.src = `img/${iconFile}`;
-            img.alt = itemName ? `${itemName} (ID: ${displayId})` : `Item ${displayId}`;
-            img.loading = 'lazy';
+            img.width = 64;
+            img.height = 64;
+            img.decoding = 'async';
+            img.loading = isAboveFold ? 'eager' : 'lazy';
+            img.alt = item.itemName ? `${item.itemName} (ID: ${item.displayId})` : `Item ${item.displayId}`;
+            img.src = `img/${item.iconFile}`;
             itemDiv.appendChild(img);
         } else {
             itemDiv.classList.add('has-placeholder');
@@ -233,37 +268,105 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const nameLabel = document.createElement('span');
         nameLabel.className = 'item-label';
-        nameLabel.textContent = cardLabel;
+        nameLabel.textContent = item.cardLabel;
 
         itemDiv.appendChild(nameLabel);
-        fragment.appendChild(itemDiv);
+        return itemDiv;
+    }
 
-        indexedItems.push({
-            el: itemDiv,
-            idStr: String(displayId).toLowerCase(),
-            rawIdStr: rawId.toLowerCase(),
-            searchName: itemName ? normalizeText(itemName) : '',
-            type: itemType,
-            subtype: itemSubtype,
-            isHidden: false,
-        });
+    function updateSentinel() {
+        if (!gallerySentinel) return;
+        const total = filteredItems.length;
+        const hasMore = renderedCount < total;
+        gallerySentinel.classList.toggle('hidden', !hasMore);
+        if (hasMore && gallerySentinelText) {
+            gallerySentinelText.textContent = `Exibindo ${renderedCount.toLocaleString('pt-BR')} de ${total.toLocaleString('pt-BR')} itens`;
+        }
+    }
 
-        // Tooltip
-        itemDiv.addEventListener('mouseenter', () => {
-            tooltip.innerHTML = tooltipHtml;
-            tooltip.classList.remove('hidden');
+    function renderNextBatch() {
+        if (renderedCount >= filteredItems.length) {
+            updateSentinel();
+            return;
+        }
+
+        const start = renderedCount;
+        const end = Math.min(start + GALLERY_BATCH_SIZE, filteredItems.length);
+        const frag = document.createDocumentFragment();
+
+        for (let i = start; i < end; i++) {
+            const isAboveFold = start === 0 && i < ABOVE_FOLD_COUNT;
+            frag.appendChild(createItemCard(filteredItems[i], isAboveFold));
+        }
+
+        gallery.appendChild(frag);
+        renderedCount = end;
+        updateSentinel();
+
+        // Re-observa o sentinela para telas muito altas onde o 1º lote ainda deixa o sentinela visível
+        if (galleryObserver && gallerySentinel && renderedCount < filteredItems.length) {
+            galleryObserver.unobserve(gallerySentinel);
+            galleryObserver.observe(gallerySentinel);
+        }
+    }
+
+    function resetAndRenderGallery(isSearchUpdate = false) {
+        hoveredItemEl = null;
+        tooltip.classList.add('hidden');
+        gallery.classList.toggle('is-searching', isSearchUpdate || activeNormQuery.length > 0);
+        gallery.replaceChildren();
+        renderedCount = 0;
+        itemsTabInitialized = true;
+
+        if (filteredItems.length > 0) {
+            renderNextBatch();
+        } else {
+            updateSentinel();
+        }
+    }
+
+    if ('IntersectionObserver' in window && gallerySentinel) {
+        galleryObserver = new IntersectionObserver((entries) => {
+            for (let i = 0; i < entries.length; i++) {
+                if (entries[i].isIntersecting && activeMainTab === 'items' && itemsTabInitialized) {
+                    renderNextBatch();
+                }
+            }
+        }, { rootMargin: '400px 0px' });
+        galleryObserver.observe(gallerySentinel);
+    }
+
+    if (galleryLoadMoreBtn) {
+        galleryLoadMoreBtn.addEventListener('click', () => {
+            renderNextBatch();
         });
-        itemDiv.addEventListener('mousemove', (e) => {
-            tooltip.style.left = `${e.clientX + 15}px`;
-            tooltip.style.top = `${e.clientY + 15}px`;
-        });
-        itemDiv.addEventListener('mouseleave', () => {
-            tooltip.classList.add('hidden');
-        });
+    }
+
+    // Event delegation para tooltips (substitui ~10.000 listeners individuais)
+    gallery.addEventListener('mouseover', (e) => {
+        const itemEl = e.target.closest('.gallery-item');
+        if (!itemEl || !gallery.contains(itemEl)) return;
+        if (itemEl === hoveredItemEl) return;
+        hoveredItemEl = itemEl;
+        const item = indexedItems[Number(itemEl.dataset.idx)];
+        if (!item) return;
+        tooltip.innerHTML = getItemTooltipHtml(item);
+        tooltip.classList.remove('hidden');
     });
 
-    gallery.appendChild(fragment);
-    updateCount('all', indexedItems.length);
+    gallery.addEventListener('mousemove', (e) => {
+        if (!hoveredItemEl) return;
+        tooltip.style.left = `${e.clientX + 15}px`;
+        tooltip.style.top = `${e.clientY + 15}px`;
+    });
+
+    gallery.addEventListener('mouseout', (e) => {
+        if (!hoveredItemEl) return;
+        const related = e.relatedTarget;
+        if (related && hoveredItemEl.contains(related)) return;
+        hoveredItemEl = null;
+        tooltip.classList.add('hidden');
+    });
 
     // ── Copiar ID ao clicar no item ───────────────────────────────────────────
     let toastTimer = null;
@@ -381,30 +484,31 @@ document.addEventListener("DOMContentLoaded", () => {
         const query = activeNormQuery;
         const hasQuery = query.length > 0;
 
-        gallery.classList.toggle('is-searching', isSearchUpdate || hasQuery);
-
-        let visibleCount = 0;
-
-        for (let i = 0; i < indexedItems.length; i++) {
-            const item = indexedItems[i];
-            const matchesCat = matchesCategory(item, category);
-            const matchesQuery = !hasQuery
-                || item.idStr.includes(query)
-                || item.rawIdStr.includes(query)
-                || (item.searchName !== '' && item.searchName.includes(query));
-
-            const shouldHide = !(matchesCat && matchesQuery);
-
-            if (item.isHidden !== shouldHide) {
-                item.isHidden = shouldHide;
-                item.el.classList.toggle('filtered-out', shouldHide);
+        if (activeFilter === 'all' && !hasQuery) {
+            filteredItems = indexedItems;
+        } else {
+            const nextFiltered = [];
+            for (let i = 0; i < indexedItems.length; i++) {
+                const item = indexedItems[i];
+                const matchesCat = matchesCategory(item, category);
+                if (!matchesCat) continue;
+                const matchesQuery = !hasQuery
+                    || item.idStr.includes(query)
+                    || item.rawIdStr.includes(query)
+                    || (item.searchName !== '' && item.searchName.includes(query));
+                if (matchesQuery) nextFiltered.push(item);
             }
-
-            if (!shouldHide) visibleCount++;
+            filteredItems = nextFiltered;
         }
 
-        updateCount(activeFilter, visibleCount);
-        updateEmptyState(visibleCount);
+        resetAndRenderGallery(isSearchUpdate);
+        updateCount(activeFilter, filteredItems.length);
+        updateEmptyState(filteredItems.length);
+    }
+
+    function ensureItemsRendered() {
+        if (itemsTabInitialized) return;
+        updateVisibility(false);
     }
 
     function updateEmptyState(visibleCount) {
@@ -2542,7 +2646,8 @@ document.addEventListener("DOMContentLoaded", () => {
         tooltip.classList.add('hidden');
 
         if (isItems) {
-            updateCount(activeFilter, lastItemsVisibleCount || indexedItems.length);
+            ensureItemsRendered();
+            updateCount(activeFilter, filteredItems.length);
             if (updateUrl) {
                 history.replaceState(null, '', location.pathname + (activeFilter === 'all' ? '' : `#${activeFilter}`));
             }
@@ -2581,7 +2686,9 @@ document.addEventListener("DOMContentLoaded", () => {
     } else if (hashFilter === 'gm') {
         switchMainTab('gm', false);
     } else if (hashFilter && CATEGORY_MAP[hashFilter]) {
-        setTimeout(() => applyFilter(hashFilter), 0);
+        applyFilter(hashFilter);
+    } else {
+        ensureItemsRendered();
     }
 
     // ── Aviso de disponibilidade por servidor (dispensável na sessão) ─────────

@@ -591,6 +591,49 @@ body {
     animation: none;
 }
 
+/* ── Sentinela de carregamento incremental ────────────────────── */
+.gallery-sentinel {
+    max-width: 1400px;
+    width: 100%;
+    margin: 0 auto 2.5rem;
+    padding: 0.75rem 2rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    text-align: center;
+}
+
+.gallery-sentinel.hidden {
+    display: none;
+}
+
+.gallery-sentinel-text {
+    font-size: 0.8rem;
+    color: #9b8a70;
+    letter-spacing: 0.01em;
+}
+
+.gallery-load-more {
+    padding: 0.5rem 1.2rem;
+    border-radius: 6px;
+    border: 1px solid rgba(212, 166, 74, 0.38);
+    background: linear-gradient(180deg, #251c14 0%, #16100b 100%);
+    color: var(--accent-bright);
+    font-family: var(--font-family);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+}
+
+.gallery-load-more:hover {
+    background: linear-gradient(180deg, #32261b 0%, #1d150f 100%);
+    border-color: var(--accent-color);
+    transform: translateY(-1px);
+}
+
 /* ── Empty State (Item não encontrado) ────────────────────────── */
 .empty-state {
     max-width: 460px;

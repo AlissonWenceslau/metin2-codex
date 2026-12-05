@@ -97,6 +97,12 @@
             <!-- Images will be injected here via JS -->
         </main>
 
+        <!-- Sentinela de carregamento incremental (IntersectionObserver) -->
+        <div id="gallery-sentinel" class="gallery-sentinel hidden" aria-live="polite">
+            <span id="gallery-sentinel-text" class="gallery-sentinel-text"></span>
+            <button type="button" id="gallery-load-more" class="gallery-load-more">Carregar mais itens</button>
+        </div>
+
         <!-- Empty Search / Filter State -->
         <div id="empty-state" class="empty-state hidden" role="status" aria-live="polite">
             <svg class="empty-state-icon" xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
