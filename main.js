@@ -1965,17 +1965,62 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
+    const NON_BONUS_TYPE_LABELS = {
+        0: 'Item Comum / Sem Tipo',
+        3: 'Consumível / Usável',
+        4: 'Auto-Usável',
+        5: 'Material de Refino',
+        6: 'Item Especial / Baú',
+        8: 'Loteria',
+        9: 'Moeda (Yang)',
+        10: 'Pedra Espiritual',
+        11: 'Recipiente',
+        12: 'Peixe / Pesca',
+        13: 'Vara de Pesca',
+        14: 'Recurso / Minério',
+        15: 'Fogueira',
+        16: 'Item Único',
+        17: 'Livro de Habilidade',
+        18: 'Item de Missão',
+        19: 'Polimorfia',
+        20: 'Tesouro',
+        21: 'Chave de Tesouro',
+        22: 'Pergaminho de Habilidade',
+        23: 'Baú / Caixa de Presente',
+        24: 'Picareta',
+        27: 'Pet',
+        29: 'Alquimia (Pedra do Dragão)',
+        34: 'Cinto',
+        35: 'Item de Pet / Sistema',
+        36: 'Item Especial',
+        37: 'Item Especial',
+    };
+
+    function getNonBonusReason(type, subtype) {
+        if (type === 1 && (subtype === 6 || subtype === 9)) return 'Flecha / Aljava';
+        if (type === 1 && subtype === 7) return 'Arma Especial de Montaria';
+        if (type === 28 && subtype === 2) return 'Montaria';
+        if (type === 28 && subtype === 3) return 'Faixa / Acce';
+        return NON_BONUS_TYPE_LABELS[type] || `Tipo ${type}`;
+    }
+
     function inferEquipType(type, subtype) {
-        if (type === 1) return subtype === 6 ? 'free' : 'weapon';
+        if (type === null || type === undefined) return null;
+        if (type === 1) {
+            if (subtype === 6 || subtype === 7 || subtype === 9) return 'none';
+            return 'weapon';
+        }
         if (type === 2) {
             const armorMap = { 0: 'body', 1: 'head', 2: 'shield', 3: 'wrist', 4: 'foots', 5: 'neck', 6: 'ear', 7: 'pendant' };
-            return armorMap[subtype] || 'free';
+            return armorMap[subtype] || 'none';
         }
         if (type === 28) {
             if (subtype === 0) return 'costume';
             if (subtype === 1) return 'hair';
+            if (subtype === 4) return 'weapon'; // Skin de Arma
+            return 'none';
         }
-        return 'free';
+        return 'none';
     }
 
     function resolveItemByVnum(vnum) {
@@ -1986,6 +2031,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 vnum,
                 name: exact.itemName || `Item #${vnum}`,
                 iconFile: exact.iconFile,
+                itemType: exact.itemType,
+                itemSubtype: exact.itemSubtype,
                 equipType: inferEquipType(exact.itemType, exact.itemSubtype),
                 inferred: false,
             };
@@ -2003,6 +2050,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 vnum,
                 name: refinedName,
                 iconFile: baseEntry.iconFile,
+                itemType: baseEntry.itemType,
+                itemSubtype: baseEntry.itemSubtype,
                 equipType: inferEquipType(baseEntry.itemType, baseEntry.itemSubtype),
                 inferred: true,
             };
@@ -2016,11 +2065,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 vnum,
                 name: knownName || `Item #${vnum}`,
                 iconFile: null,
+                itemType: knownType,
+                itemSubtype: knownSub,
                 equipType: inferEquipType(knownType, knownSub),
                 inferred: false,
             };
         }
-        return { vnum, name: `Item #${vnum}`, iconFile: null, equipType: null, inferred: false };
+        return { vnum, name: `Item #${vnum}`, iconFile: null, itemType: null, itemSubtype: null, equipType: null, inferred: false };
     }
 
     // Elementos DOM da Aba 4
@@ -2030,6 +2081,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const creatorEquipSelect = document.getElementById('creator-equip-type');
     const creatorFreeMode = document.getElementById('creator-free-mode');
     const creatorDetectedBadge = document.getElementById('creator-detected-badge');
+    const creatorNoBonusBanner = document.getElementById('creator-no-bonus-banner');
+    const creatorNoBonusText = document.getElementById('creator-no-bonus-text');
+    const creatorNormalCard = document.getElementById('creator-normal-card');
+    const creatorRareCard = document.getElementById('creator-rare-card');
     const creatorNormalContainer = document.getElementById('creator-normal-attrs');
     const creatorRareContainer = document.getElementById('creator-rare-attrs');
     const creatorClearNormalBtn = document.getElementById('creator-clear-normal');
@@ -2071,7 +2126,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const creatorAttrRows = [];
     const creatorSocketInputs = [];
 
+    function isCreatorBonusLocked() {
+        if (creatorState.itemInfo && creatorState.itemInfo.equipType === 'none') return true;
+        return creatorState.equipType === 'none';
+    }
+
     function getAllowedNormalAttrs() {
+        if (isCreatorBonusLocked()) return [];
         if (creatorState.freeMode || creatorState.equipType === 'free') {
             return [...ITEM_ATTR_NORMAL, ...ITEM_ATTR_FREE_EXTRA].sort((a, b) => a.id - b.id);
         }
@@ -2079,10 +2140,60 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function getAllowedRareAttrs() {
+        if (isCreatorBonusLocked()) return [];
         if (creatorState.freeMode || creatorState.equipType === 'free') {
             return ITEM_ATTR_RARE;
         }
         return ITEM_ATTR_RARE.filter(a => a.slots.includes(creatorState.equipType));
+    }
+
+    function applyCreatorBonusLockState() {
+        const locked = isCreatorBonusLocked();
+        const info = creatorState.itemInfo;
+        const isKnownNonBonus = Boolean(info && info.equipType === 'none');
+
+        if (creatorNormalCard) creatorNormalCard.classList.toggle('is-bonus-locked', locked);
+        if (creatorRareCard) creatorRareCard.classList.toggle('is-bonus-locked', locked);
+        if (creatorClearNormalBtn) creatorClearNormalBtn.disabled = locked;
+        if (creatorClearRareBtn) creatorClearRareBtn.disabled = locked;
+        if (creatorEquipSelect) creatorEquipSelect.disabled = isKnownNonBonus;
+        if (creatorFreeMode) {
+            if (isKnownNonBonus) {
+                creatorFreeMode.checked = false;
+                creatorState.freeMode = false;
+            }
+            creatorFreeMode.disabled = isKnownNonBonus;
+            const toggleLabel = creatorFreeMode.closest('.creator-free-toggle');
+            if (toggleLabel) toggleLabel.classList.toggle('is-disabled', isKnownNonBonus);
+        }
+
+        if (locked) {
+            for (let i = 0; i < 7; i++) {
+                creatorState.attrs[i] = { type: 0, value: 0 };
+            }
+        }
+
+        creatorAttrRows.forEach(row => {
+            row.select.disabled = locked;
+            row.valInput.disabled = locked;
+            if (row.clearBtn) row.clearBtn.disabled = locked;
+            if (locked) row.valInput.value = '0';
+        });
+
+        if (creatorNoBonusBanner) {
+            creatorNoBonusBanner.classList.toggle('hidden', !locked);
+            if (locked && creatorNoBonusText) {
+                const reason = (info && info.itemType !== null && info.itemType !== undefined)
+                    ? getNonBonusReason(info.itemType, info.itemSubtype)
+                    : 'Categoria bloqueada';
+                const itemLabel = info ? `${info.name} (${reason})` : 'Este tipo de item';
+                creatorNoBonusText.textContent = `${itemLabel} não aceita bônus (item_attr) no Metin2. Os campos de bônus permanecem bloqueados e o SQL será gerado com attrtype0..6 = 0.`;
+            }
+        }
+
+        if (creatorDetectedBadge) {
+            creatorDetectedBadge.classList.toggle('is-locked', locked);
+        }
     }
 
     function updateCreatorHeaderCount() {
@@ -2234,7 +2345,7 @@ document.addEventListener("DOMContentLoaded", () => {
             renderCreatorPreviewAndSql();
         });
 
-        creatorAttrRows.push({ index, isRare, select, valInput, pillsWrap });
+        creatorAttrRows.push({ index, isRare, select, valInput, clearBtn, pillsWrap });
         return wrap;
     }
 
@@ -2386,6 +2497,11 @@ document.addEventListener("DOMContentLoaded", () => {
         if (creatorDetectedBadge) {
             if (!info) {
                 creatorDetectedBadge.textContent = 'Nenhum item';
+            } else if (info.equipType === 'none') {
+                const reason = (info.itemType !== null && info.itemType !== undefined)
+                    ? getNonBonusReason(info.itemType, info.itemSubtype)
+                    : 'Sem bônus';
+                creatorDetectedBadge.textContent = `🚫 Sem bônus (${reason})`;
             } else if (info.equipType && info.equipType !== 'free') {
                 creatorDetectedBadge.textContent = `Detectado: ${EQUIP_TYPE_LABELS[info.equipType]}`;
             } else {
@@ -2393,11 +2509,17 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
 
-        if (autoDetectType && info && info.equipType) {
-            creatorState.equipType = info.equipType;
-            if (creatorEquipSelect) creatorEquipSelect.value = info.equipType;
+        if (autoDetectType) {
+            if (info && info.equipType) {
+                creatorState.equipType = info.equipType;
+                if (creatorEquipSelect) creatorEquipSelect.value = info.equipType;
+            } else if (!info && creatorState.equipType === 'none') {
+                creatorState.equipType = 'weapon';
+                if (creatorEquipSelect) creatorEquipSelect.value = 'weapon';
+            }
         }
 
+        applyCreatorBonusLockState();
         refreshAttrSelectOptions();
         renderCreatorPreviewAndSql();
     }
@@ -2509,6 +2631,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (creatorEquipSelect) {
         creatorEquipSelect.addEventListener('change', () => {
             creatorState.equipType = creatorEquipSelect.value;
+            applyCreatorBonusLockState();
             refreshAttrSelectOptions();
             renderCreatorPreviewAndSql();
         });
@@ -2516,7 +2639,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (creatorFreeMode) {
         creatorFreeMode.addEventListener('change', () => {
+            if (creatorState.itemInfo && creatorState.itemInfo.equipType === 'none') {
+                creatorFreeMode.checked = false;
+                creatorState.freeMode = false;
+                return;
+            }
             creatorState.freeMode = creatorFreeMode.checked;
+            applyCreatorBonusLockState();
             refreshAttrSelectOptions();
             renderCreatorPreviewAndSql();
         });
@@ -2608,6 +2737,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (creatorCustomId) creatorCustomId.value = '';
             if (creatorTargetId) creatorTargetId.value = '';
             if (creatorDetectedBadge) creatorDetectedBadge.textContent = 'Nenhum item';
+            applyCreatorBonusLockState();
             refreshAttrSelectOptions();
             renderCreatorPreviewAndSql();
             showToast('Forja SQL ', 'limpa', '!');

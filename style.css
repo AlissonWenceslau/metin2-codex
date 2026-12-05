@@ -3451,6 +3451,53 @@ body {
     gap: 0.45rem;
 }
 
+/* Aviso e bloqueio inteligente de bônus na Forja SQL */
+.creator-no-bonus-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: 8px;
+    background: linear-gradient(90deg, rgba(239, 68, 68, 0.14) 0%, rgba(28, 16, 14, 0.92) 70%);
+    border: 1px solid rgba(239, 68, 68, 0.38);
+    border-left: 3px solid #ef4444;
+    color: #fecaca;
+    font-size: 0.8rem;
+    line-height: 1.45;
+}
+
+.creator-no-bonus-banner.hidden {
+    display: none;
+}
+
+.creator-no-bonus-icon {
+    font-size: 1rem;
+    line-height: 1.2;
+    flex-shrink: 0;
+}
+
+.creator-card.is-bonus-locked {
+    opacity: 0.52;
+    border-color: rgba(239, 68, 68, 0.22);
+}
+
+.creator-card.is-bonus-locked .creator-attr-list {
+    pointer-events: none;
+    user-select: none;
+}
+
+.flag-active-badge.is-locked {
+    background: rgba(239, 68, 68, 0.16);
+    color: #fca5a5;
+    border-color: rgba(239, 68, 68, 0.38);
+}
+
+.creator-free-toggle.is-disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
 @media (max-width: 1080px) {
     .shop-builder-layout {
         grid-template-columns: 1fr;

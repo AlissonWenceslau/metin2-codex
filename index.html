@@ -339,6 +339,7 @@
                                 <option value="pendant">🔮 Talismã (pendant)</option>
                                 <option value="costume">👘 Traje Corpo (costume)</option>
                                 <option value="hair">💇 Traje Cabelo (hair)</option>
+                                <option value="none">🚫 Não aceita bônus</option>
                                 <option value="free">🔓 Livre (todos os bônus)</option>
                             </select>
                         </div>
@@ -348,10 +349,15 @@
                             <span>Modo Livre (todos os bônus)</span>
                         </label>
                     </div>
+
+                    <div id="creator-no-bonus-banner" class="creator-no-bonus-banner hidden" role="status" aria-live="polite">
+                        <span class="creator-no-bonus-icon" aria-hidden="true">🚫</span>
+                        <span id="creator-no-bonus-text">Este item não aceita bônus no Metin2.</span>
+                    </div>
                 </div>
 
                 <!-- 2. Bônus 1 a 5 (item_attr) -->
-                <div class="creator-card">
+                <div class="creator-card" id="creator-normal-card">
                     <div class="creator-card-header">
                         <div>
                             <h3>2. Bônus Normais (1º ao 5º — <code>attrtype0..4</code>)</h3>
@@ -363,7 +369,7 @@
                 </div>
 
                 <!-- 3. 6º e 7º Bônus Raros (item_attr_rare) -->
-                <div class="creator-card">
+                <div class="creator-card" id="creator-rare-card">
                     <div class="creator-card-header">
                         <div>
                             <h3>3. Bônus Raros (6º e 7º — <code>attrtype5..6</code>)</h3>
