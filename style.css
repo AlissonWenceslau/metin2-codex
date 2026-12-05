@@ -103,7 +103,8 @@ body {
 .main-tabs {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
+    flex-wrap: wrap;
+    gap: 0.28rem;
     padding: 0.25rem;
     border-radius: 8px;
     background: #100c09;
@@ -114,16 +115,16 @@ body {
 .main-tab {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
-    padding: 0.5rem 1.05rem;
+    gap: 0.38rem;
+    padding: 0.45rem 0.78rem;
     border-radius: 6px;
     border: 1px solid transparent;
     background: transparent;
     color: #b8a78c;
     font-family: var(--font-display);
-    font-size: 0.85rem;
+    font-size: 0.8rem;
     font-weight: 700;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.03em;
     cursor: pointer;
     transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     white-space: nowrap;
@@ -2489,5 +2490,516 @@ body {
     .item-placeholder-icon svg {
         width: 24px;
         height: 24px;
+    }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   FERRAMENTAS DEV (Drops & Baús, Quests Lua, Refinamento)
+   ══════════════════════════════════════════════════════════════════ */
+.devtool-panel {
+    max-width: 1400px;
+    width: 100%;
+    margin: 1.5rem auto 3rem;
+    padding: 0 2rem;
+}
+
+.devtool-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.devtool-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+}
+
+.devtool-stack-sm {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    margin-top: 0.75rem;
+}
+
+.devtool-align-end {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+
+.devtool-header-btns,
+.devtool-quick-specials {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+}
+
+.devtool-autocomplete-wrap {
+    position: relative;
+}
+
+.devtool-picker-row {
+    display: flex;
+    gap: 0.6rem;
+    align-items: center;
+    margin-bottom: 0.85rem;
+}
+
+.devtool-picker-search {
+    flex: 1;
+}
+
+.devtool-textarea {
+    resize: vertical;
+    min-height: 60px;
+    font-family: var(--font-family);
+    line-height: 1.4;
+}
+
+.devtool-sm-input {
+    padding: 0.42rem 0.55rem !important;
+    font-size: 0.8rem !important;
+}
+
+.devtool-entries-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.devtool-empty-list {
+    padding: 1.25rem;
+    text-align: center;
+    font-size: 0.82rem;
+    color: #8c7b63;
+    border: 1px dashed rgba(212, 166, 74, 0.25);
+    border-radius: 8px;
+}
+
+.devtool-drop-row {
+    display: grid;
+    grid-template-columns: 26px 34px minmax(140px, 1fr) 86px 86px auto;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.5rem 0.65rem;
+    border-radius: 8px;
+    background: rgba(15, 11, 8, 0.75);
+    border: 1px solid rgba(212, 166, 74, 0.18);
+}
+
+.devtool-drop-row.compact {
+    grid-template-columns: 24px 32px minmax(140px, 1fr) 90px auto;
+}
+
+.devtool-row-index {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #9b8a70;
+    text-align: center;
+}
+
+.devtool-row-icon {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    background: #140f0b;
+    border: 1px solid rgba(212, 166, 74, 0.22);
+    flex-shrink: 0;
+}
+
+.devtool-row-icon img {
+    object-fit: contain;
+}
+
+.devtool-mini-icon-fallback {
+    font-size: 1rem;
+    line-height: 1;
+}
+
+.devtool-row-vnum {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+}
+
+.devtool-row-name {
+    font-size: 0.72rem;
+    color: #b7a487;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.devtool-row-num {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.devtool-row-num label {
+    font-size: 0.66rem;
+    color: #8f7e64;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.devtool-row-actions {
+    display: inline-flex;
+    gap: 0.25rem;
+}
+
+.devtool-icon-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 5px;
+    border: 1px solid rgba(212, 166, 74, 0.25);
+    background: #1b140f;
+    color: #d6c4a5;
+    font-size: 0.75rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.devtool-icon-btn:hover:not(:disabled) {
+    background: rgba(212, 166, 74, 0.18);
+    color: var(--accent-bright);
+    border-color: var(--accent-color);
+}
+
+.devtool-icon-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.devtool-icon-btn.danger:hover:not(:disabled) {
+    background: rgba(239, 68, 68, 0.2);
+    border-color: rgba(239, 68, 68, 0.55);
+    color: #fca5a5;
+}
+
+/* Barra de soma de porcentagem (Baús) */
+.devtool-pct-box {
+    margin-bottom: 0.85rem;
+    padding: 0.65rem 0.8rem;
+    border-radius: 8px;
+    background: rgba(16, 12, 9, 0.85);
+    border: 1px solid rgba(212, 166, 74, 0.22);
+}
+
+.devtool-pct-box.hidden {
+    display: none;
+}
+
+.devtool-pct-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.78rem;
+    color: #d6c4a5;
+    margin-bottom: 0.45rem;
+}
+
+.devtool-pct-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+}
+
+.devtool-pct-badge.ok {
+    background: rgba(16, 185, 129, 0.18);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.devtool-pct-badge.warn {
+    background: rgba(245, 158, 11, 0.18);
+    color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.devtool-pct-badge.err {
+    background: rgba(239, 68, 68, 0.18);
+    color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+.devtool-pct-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: #231a13;
+    overflow: hidden;
+}
+
+.devtool-pct-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #b88324 0%, #f4d37e 100%);
+    transition: width 0.2s ease;
+}
+
+.devtool-code-output {
+    max-height: 400px;
+    overflow: auto;
+    tab-size: 4;
+}
+
+.devtool-actions-row {
+    display: flex;
+    gap: 0.6rem;
+    margin-top: 0.75rem;
+}
+
+.devtool-actions-row .creator-copy-sql-btn {
+    flex: 1;
+}
+
+.devtool-dl-btn {
+    white-space: nowrap;
+}
+
+/* Barra de templates de Quest */
+.devtool-template-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.15rem;
+}
+
+.devtool-quest-row {
+    display: grid;
+    grid-template-columns: minmax(120px, 1.5fr) 92px 92px 64px 96px 28px;
+    gap: 0.4rem;
+    align-items: center;
+}
+
+.devtool-dialog-line-row {
+    display: grid;
+    grid-template-columns: 145px 1fr 28px;
+    gap: 0.45rem;
+    align-items: center;
+}
+
+/* Preview autêntico da Janela de Diálogo do Metin2 */
+.m2-quest-scroll {
+    border-radius: 8px;
+    padding: 3px;
+    background: linear-gradient(180deg, #8c6628 0%, #4d3616 50%, #7d5922 100%);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+}
+
+.m2-quest-scroll-inner {
+    border-radius: 6px;
+    padding: 1.15rem 1.25rem;
+    background: radial-gradient(circle at 50% 0%, #261c14 0%, #140e0a 75%);
+    border: 1px solid rgba(244, 211, 126, 0.25);
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    min-height: 170px;
+    text-align: center;
+}
+
+.m2-say-title {
+    font-family: var(--font-display);
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: #f6d57a;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    padding-bottom: 0.35rem;
+    border-bottom: 1px solid rgba(212, 166, 74, 0.22);
+}
+
+.m2-say-text {
+    font-size: 0.84rem;
+    color: #e6dac3;
+    line-height: 1.5;
+}
+
+.m2-say-reward {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #f59e0b;
+    background: rgba(245, 158, 11, 0.08);
+    border: 1px solid rgba(245, 158, 11, 0.22);
+    border-radius: 5px;
+    padding: 0.35rem 0.6rem;
+}
+
+.m2-quest-item-box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    margin: 0.2rem auto;
+    padding: 0.4rem 0.85rem;
+    border-radius: 6px;
+    background: rgba(10, 7, 5, 0.8);
+    border: 1px solid rgba(212, 166, 74, 0.35);
+    font-size: 0.8rem;
+    color: #f4d37e;
+}
+
+.m2-quest-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-top: 0.45rem;
+    align-items: center;
+}
+
+.m2-quest-btn {
+    width: 100%;
+    max-width: 260px;
+    padding: 0.42rem 0.85rem;
+    border-radius: 4px;
+    border: 1px solid #6b502a;
+    background: linear-gradient(180deg, #2d2117 0%, #19120c 100%);
+    color: #e9d9bc;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.m2-quest-btn:hover,
+.m2-quest-btn.selected {
+    border-color: #f4d37e;
+    background: linear-gradient(180deg, #43301c 0%, #24190f 100%);
+    color: #fff3cc;
+}
+
+.m2-notice-preview {
+    padding: 0.75rem;
+    border-radius: 6px;
+    background: rgba(234, 179, 8, 0.1);
+    border: 1px solid rgba(234, 179, 8, 0.35);
+    color: #fde047;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.m2-notice-tag {
+    display: inline-block;
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    color: #facc15;
+    margin-bottom: 0.3rem;
+}
+
+/* Tabela de Refinamento (+0 -> +9) */
+.devtool-refine-table-wrap {
+    overflow-x: auto;
+    border: 1px solid rgba(212, 166, 74, 0.2);
+    border-radius: 8px;
+}
+
+.devtool-refine-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+}
+
+.devtool-refine-table th {
+    text-align: left;
+    padding: 0.55rem 0.5rem;
+    background: #16100b;
+    color: #c7b494;
+    font-weight: 700;
+    border-bottom: 1px solid rgba(212, 166, 74, 0.22);
+    white-space: nowrap;
+}
+
+.devtool-refine-table td {
+    padding: 0.45rem 0.45rem;
+    border-bottom: 1px solid rgba(212, 166, 74, 0.1);
+    vertical-align: top;
+}
+
+.devtool-refine-table tr:last-child td {
+    border-bottom: none;
+}
+
+.ref-lvl-cell {
+    font-weight: 700;
+    color: var(--accent-bright);
+    white-space: nowrap;
+    padding-top: 0.75rem !important;
+}
+
+.ref-id-cell {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    color: #9b8a70;
+    padding-top: 0.75rem !important;
+}
+
+.ref-mat-pair {
+    display: flex;
+    gap: 0.25rem;
+}
+
+.ref-xs-vnum {
+    width: 74px !important;
+    padding: 0.35rem 0.4rem !important;
+    font-size: 0.76rem !important;
+}
+
+.ref-xs-cnt {
+    width: 48px !important;
+    padding: 0.35rem 0.35rem !important;
+    font-size: 0.76rem !important;
+}
+
+.ref-xs-cost {
+    width: 96px !important;
+    padding: 0.35rem 0.4rem !important;
+    font-size: 0.76rem !important;
+}
+
+.ref-xs-prob {
+    width: 58px !important;
+    padding: 0.35rem 0.35rem !important;
+    font-size: 0.76rem !important;
+}
+
+.ref-mat-hint {
+    display: block;
+    font-size: 0.68rem;
+    color: #8f7e64;
+    margin-top: 0.2rem;
+    max-width: 125px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media (max-width: 900px) {
+    .devtool-panel {
+        padding: 0 1rem;
+    }
+
+    .devtool-grid-2,
+    .devtool-grid-3 {
+        grid-template-columns: 1fr;
+    }
+
+    .devtool-drop-row,
+    .devtool-drop-row.compact {
+        grid-template-columns: 24px 30px 1fr;
+    }
+
+    .devtool-quest-row {
+        grid-template-columns: 1fr 1fr;
     }
 }

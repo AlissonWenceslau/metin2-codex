@@ -37,6 +37,18 @@
                     <span class="main-tab-icon" aria-hidden="true">⚒️</span>
                     <span>Criar Item</span>
                 </button>
+                <button type="button" id="tab-drops" class="main-tab" role="tab" aria-selected="false" aria-controls="panel-drops" data-tab="drops">
+                    <span class="main-tab-icon" aria-hidden="true">🎁</span>
+                    <span>Drops &amp; Baús</span>
+                </button>
+                <button type="button" id="tab-quests" class="main-tab" role="tab" aria-selected="false" aria-controls="panel-quests" data-tab="quests">
+                    <span class="main-tab-icon" aria-hidden="true">📜</span>
+                    <span>Quests Lua</span>
+                </button>
+                <button type="button" id="tab-refine" class="main-tab" role="tab" aria-selected="false" aria-controls="panel-refine" data-tab="refine">
+                    <span class="main-tab-icon" aria-hidden="true">🔨</span>
+                    <span>Refinamento</span>
+                </button>
             </div>
             <p id="image-count">Carregando...</p>
         </div>
@@ -480,6 +492,15 @@
         </div>
     </section>
 
+    <!-- ═══ TAB 5: GERADOR DE DROPS E BAÚS ═══ -->
+    <section id="panel-drops" class="tab-panel devtool-panel hidden" role="tabpanel" aria-labelledby="tab-drops"></section>
+
+    <!-- ═══ TAB 6: GERADOR DE QUESTS LUA ═══ -->
+    <section id="panel-quests" class="tab-panel devtool-panel hidden" role="tabpanel" aria-labelledby="tab-quests"></section>
+
+    <!-- ═══ TAB 7: GERADOR DE REFINAMENTO (refine_proto) ═══ -->
+    <section id="panel-refine" class="tab-panel devtool-panel hidden" role="tabpanel" aria-labelledby="tab-refine"></section>
+
     <footer class="site-footer">
         <p>Metin2 Codex · A disponibilidade de itens, IDs e comandos de GM depende da versão e configuração de cada servidor.</p>
     </footer>
@@ -501,6 +522,9 @@
     <script src="itemNames.js"></script>
     <script src="itemTypes.js"></script>
     <script src="main.js"></script>
+    <script src="drops-generator.js"></script>
+    <script src="quest-generator.js"></script>
+    <script src="refine-generator.js"></script>
 </body>
 
 </html>

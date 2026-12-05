@@ -15,17 +15,23 @@ document.addEventListener("DOMContentLoaded", () => {
     const emptyStateHint = document.getElementById("empty-state-hint");
     const emptyStateReset = document.getElementById("empty-state-reset");
 
-    // Elementos das abas principais, painel de Comandos GM, Calc. Flags e Criador de Itens
+    // Elementos das abas principais, painel de Comandos GM, Calc. Flags, Criador e Ferramentas Dev
     const tabItemsBtn = document.getElementById("tab-items");
     const tabGmBtn = document.getElementById("tab-gm");
     const tabFlagsBtn = document.getElementById("tab-flags");
     const tabCreatorBtn = document.getElementById("tab-creator");
+    const tabDropsBtn = document.getElementById("tab-drops");
+    const tabQuestsBtn = document.getElementById("tab-quests");
+    const tabRefineBtn = document.getElementById("tab-refine");
     const tabItemsBadge = document.getElementById("tab-items-badge");
     const tabGmBadge = document.getElementById("tab-gm-badge");
     const panelItems = document.getElementById("panel-items");
     const panelGm = document.getElementById("panel-gm");
     const panelFlags = document.getElementById("panel-flags");
     const panelCreator = document.getElementById("panel-creator");
+    const panelDrops = document.getElementById("panel-drops");
+    const panelQuests = document.getElementById("panel-quests");
+    const panelRefine = document.getElementById("panel-refine");
     const gmQuickChips = document.getElementById("gm-quick-chips");
     const gmSearchInput = document.getElementById("gm-search-input");
     const gmSearchClear = document.getElementById("gm-search-clear");
@@ -2610,62 +2616,120 @@ document.addEventListener("DOMContentLoaded", () => {
     refreshAttrSelectOptions();
     renderCreatorPreviewAndSql();
 
-    // ── Alternância entre Abas Principais (Itens ↔ Comandos GM ↔ Calc. Flags ↔ Criar Item)
+    // ── API compartilhada para módulos extras (Drops, Quests, Refinamento) ───
+    const tabActivateCallbacks = {};
+    const catalogById = new Map();
+    indexedItems.forEach(it => catalogById.set(String(it.displayId), it));
+
+    function searchCatalog(rawQuery, limit = 12) {
+        const q = normalizeText(String(rawQuery || '').trim());
+        if (!q) return [];
+        const exact = [];
+        const starts = [];
+        const contains = [];
+        for (let i = 0; i < indexedItems.length; i++) {
+            const it = indexedItems[i];
+            if (it.idStr === q || it.rawIdStr === q) {
+                exact.push(it);
+            } else if (it.idStr.startsWith(q) || (it.searchName && it.searchName.startsWith(q))) {
+                starts.push(it);
+            } else if (it.idStr.includes(q) || (it.searchName && it.searchName.includes(q))) {
+                contains.push(it);
+            }
+            if (exact.length + starts.length >= limit * 2) break;
+        }
+        return exact.concat(starts, contains).slice(0, limit);
+    }
+
+    function downloadTextFile(filename, content) {
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    window.Metin2Codex = {
+        indexedItems,
+        catalogById,
+        searchCatalog,
+        copyToClipboard,
+        showToast,
+        downloadTextFile,
+        escapeHtml,
+        normalizeText,
+        getActiveTab: () => activeMainTab,
+        setHeaderStatus(tabName, text) {
+            if (activeMainTab === tabName && imageCount) {
+                imageCount.textContent = text;
+            }
+        },
+        onTabActivate(tabName, fn) {
+            tabActivateCallbacks[tabName] = fn;
+        },
+    };
+
+    // ── Alternância entre Abas Principais ────────────────────────────────────
+    const MAIN_TABS_CONFIG = {
+        items: { btn: tabItemsBtn, panel: panelItems },
+        gm: { btn: tabGmBtn, panel: panelGm },
+        flags: { btn: tabFlagsBtn, panel: panelFlags },
+        creator: { btn: tabCreatorBtn, panel: panelCreator },
+        drops: { btn: tabDropsBtn, panel: panelDrops },
+        quests: { btn: tabQuestsBtn, panel: panelQuests },
+        refine: { btn: tabRefineBtn, panel: panelRefine },
+    };
+
     function switchMainTab(tabName, updateUrl = true) {
-        if (tabName !== 'items' && tabName !== 'gm' && tabName !== 'flags' && tabName !== 'creator') return;
+        if (!MAIN_TABS_CONFIG[tabName]) return;
         activeMainTab = tabName;
 
-        const isItems = tabName === 'items';
-        const isGm = tabName === 'gm';
-        const isFlags = tabName === 'flags';
-        const isCreator = tabName === 'creator';
-
-        if (tabItemsBtn) {
-            tabItemsBtn.classList.toggle('active', isItems);
-            tabItemsBtn.setAttribute('aria-selected', isItems ? 'true' : 'false');
-        }
-        if (tabGmBtn) {
-            tabGmBtn.classList.toggle('active', isGm);
-            tabGmBtn.setAttribute('aria-selected', isGm ? 'true' : 'false');
-        }
-        if (tabFlagsBtn) {
-            tabFlagsBtn.classList.toggle('active', isFlags);
-            tabFlagsBtn.setAttribute('aria-selected', isFlags ? 'true' : 'false');
-        }
-        if (tabCreatorBtn) {
-            tabCreatorBtn.classList.toggle('active', isCreator);
-            tabCreatorBtn.setAttribute('aria-selected', isCreator ? 'true' : 'false');
-        }
-
-        if (panelItems) panelItems.classList.toggle('hidden', !isItems);
-        if (panelGm) panelGm.classList.toggle('hidden', !isGm);
-        if (panelFlags) panelFlags.classList.toggle('hidden', !isFlags);
-        if (panelCreator) panelCreator.classList.toggle('hidden', !isCreator);
+        Object.entries(MAIN_TABS_CONFIG).forEach(([key, cfg]) => {
+            const isActive = key === tabName;
+            if (cfg.btn) {
+                cfg.btn.classList.toggle('active', isActive);
+                cfg.btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+            }
+            if (cfg.panel) {
+                cfg.panel.classList.toggle('hidden', !isActive);
+            }
+        });
 
         // Ocultar tooltip de item ao mudar de aba
         tooltip.classList.add('hidden');
 
-        if (isItems) {
+        if (tabName === 'items') {
             ensureItemsRendered();
             updateCount(activeFilter, filteredItems.length);
             if (updateUrl) {
                 history.replaceState(null, '', location.pathname + (activeFilter === 'all' ? '' : `#${activeFilter}`));
             }
-        } else if (isGm) {
+        } else if (tabName === 'gm') {
             updateGmVisibility();
             if (updateUrl) {
                 history.replaceState(null, '', `${location.pathname}#gm`);
             }
-        } else if (isFlags) {
+        } else if (tabName === 'flags') {
             updateFlagsHeaderCount();
             maybeAutoOpenFlagsGuide();
             if (updateUrl) {
                 syncFlagsUrl();
             }
-        } else if (isCreator) {
+        } else if (tabName === 'creator') {
             updateCreatorHeaderCount();
             if (updateUrl) {
                 history.replaceState(null, '', `${location.pathname}#creator`);
+            }
+        } else {
+            if (typeof tabActivateCallbacks[tabName] === 'function') {
+                tabActivateCallbacks[tabName]();
+            }
+            if (updateUrl) {
+                history.replaceState(null, '', `${location.pathname}#${tabName}`);
             }
         }
     }
@@ -2674,17 +2738,18 @@ document.addEventListener("DOMContentLoaded", () => {
     if (tabGmBtn) tabGmBtn.addEventListener('click', () => switchMainTab('gm'));
     if (tabFlagsBtn) tabFlagsBtn.addEventListener('click', () => switchMainTab('flags'));
     if (tabCreatorBtn) tabCreatorBtn.addEventListener('click', () => switchMainTab('creator'));
+    if (tabDropsBtn) tabDropsBtn.addEventListener('click', () => switchMainTab('drops'));
+    if (tabQuestsBtn) tabQuestsBtn.addEventListener('click', () => switchMainTab('quests'));
+    if (tabRefineBtn) tabRefineBtn.addEventListener('click', () => switchMainTab('refine'));
 
     // ── Restaurar aba ou filtro da URL (query params ou hash) ─────────────────
     const initialSearchParams = new URLSearchParams(location.search);
     const hasFlagParams = initialSearchParams.has('antiflag') || initialSearchParams.has('flag') || initialSearchParams.has('wearflag');
     const hashFilter = location.hash.replace('#', '');
-    if (hashFilter === 'creator') {
-        switchMainTab('creator', false);
+    if (hashFilter === 'drops' || hashFilter === 'quests' || hashFilter === 'refine' || hashFilter === 'creator' || hashFilter === 'gm') {
+        switchMainTab(hashFilter, false);
     } else if (hashFilter === 'flags' || hasFlagParams) {
         switchMainTab('flags', false);
-    } else if (hashFilter === 'gm') {
-        switchMainTab('gm', false);
     } else if (hashFilter && CATEGORY_MAP[hashFilter]) {
         applyFilter(hashFilter);
     } else {
