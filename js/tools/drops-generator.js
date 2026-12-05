@@ -323,7 +323,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 subName = 'Invocar Mob (VNUM no campo Qtd)';
             } else if (catItem) {
                 iconHtml = catItem.iconFile
-                    ? `<img src="img/${escapeHtml(catItem.iconFile)}" alt="" width="28" height="28" loading="lazy" decoding="async">`
+                    ? `<img src="assets/img/${escapeHtml(catItem.iconFile)}" alt="" width="28" height="28" loading="lazy" decoding="async">`
                     : '<span class="devtool-mini-icon-fallback">💇</span>';
                 subName = catItem.itemName || `Item #${catItem.displayId}`;
             }
@@ -364,7 +364,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         if (resolved) {
                             nameEl.textContent = resolved.itemName || `Item #${resolved.displayId}`;
                             iconEl.innerHTML = resolved.iconFile
-                                ? `<img src="img/${escapeHtml(resolved.iconFile)}" alt="" width="28" height="28" loading="lazy" decoding="async">`
+                                ? `<img src="assets/img/${escapeHtml(resolved.iconFile)}" alt="" width="28" height="28" loading="lazy" decoding="async">`
                                 : '<span class="devtool-mini-icon-fallback">💇</span>';
                         } else {
                             nameEl.textContent = 'Item não mapeado';
@@ -487,7 +487,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 opt.type = 'button';
                 opt.className = 'creator-suggest-item';
                 const icon = item.iconFile
-                    ? `<img src="img/${escapeHtml(item.iconFile)}" alt="" width="24" height="24" loading="lazy" decoding="async">`
+                    ? `<img src="assets/img/${escapeHtml(item.iconFile)}" alt="" width="24" height="24" loading="lazy" decoding="async">`
                     : '<span class="devtool-mini-icon-fallback">📦</span>';
                 opt.innerHTML = `${icon}<span class="creator-suggest-name">${escapeHtml(item.itemName || `#${item.displayId}`)}</span><span class="creator-suggest-id">#${item.displayId}</span>`;
                 opt.addEventListener('mousedown', (ev) => {

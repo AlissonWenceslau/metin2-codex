@@ -267,7 +267,7 @@ document.addEventListener("DOMContentLoaded", () => {
             img.decoding = 'async';
             img.loading = isAboveFold ? 'eager' : 'lazy';
             img.alt = item.itemName ? `${item.itemName} (ID: ${item.displayId})` : `Item ${item.displayId}`;
-            img.src = `img/${item.iconFile}`;
+            img.src = `assets/img/${item.iconFile}`;
             itemDiv.appendChild(img);
         } else {
             itemDiv.classList.add('has-placeholder');
@@ -2431,7 +2431,7 @@ document.addEventListener("DOMContentLoaded", () => {
             creatorPreviewIcon.replaceChildren();
             if (creatorState.itemInfo && creatorState.itemInfo.iconFile) {
                 const img = document.createElement('img');
-                img.src = `img/${creatorState.itemInfo.iconFile}`;
+                img.src = `assets/img/${creatorState.itemInfo.iconFile}`;
                 img.alt = creatorState.itemInfo.name;
                 creatorPreviewIcon.appendChild(img);
             } else {
@@ -2607,7 +2607,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 btn.className = 'creator-suggestion-item';
                 btn.setAttribute('role', 'option');
                 const iconHtml = e.iconFile
-                    ? `<img src="img/${escapeHtml(e.iconFile)}" alt="" loading="lazy">`
+                    ? `<img src="assets/img/${escapeHtml(e.iconFile)}" alt="" loading="lazy">`
                     : `<span class="creator-sugg-fallback">📦</span>`;
                 btn.innerHTML = `${iconHtml}<span class="creator-sugg-name">${escapeHtml(e.itemName)}</span><code class="creator-sugg-id">#${e.displayId}</code>`;
                 btn.addEventListener('click', () => {

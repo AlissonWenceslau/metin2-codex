@@ -217,7 +217,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 btn.type = 'button';
                 btn.className = 'creator-suggest-item';
                 const icon = it.iconFile
-                    ? `<img src="img/${escapeHtml(it.iconFile)}" alt="" width="22" height="22" loading="lazy" decoding="async">`
+                    ? `<img src="assets/img/${escapeHtml(it.iconFile)}" alt="" width="22" height="22" loading="lazy" decoding="async">`
                     : '<span class="devtool-mini-icon-fallback">📦</span>';
                 btn.innerHTML = `${icon}<span class="creator-suggest-name">${escapeHtml(it.itemName || `#${it.displayId}`)}</span><span class="creator-suggest-id">#${it.displayId}</span>`;
                 btn.addEventListener('mousedown', (ev) => {
@@ -339,7 +339,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 row.className = 'devtool-drop-row compact';
                 row.innerHTML = `
                     <span class="devtool-row-index">${idx + 1}</span>
-                    <div class="devtool-row-icon">${cat && cat.iconFile ? `<img src="img/${escapeHtml(cat.iconFile)}" width="26" height="26" alt="" loading="lazy">` : '<span class="devtool-mini-icon-fallback">📦</span>'}</div>
+                    <div class="devtool-row-icon">${cat && cat.iconFile ? `<img src="assets/img/${escapeHtml(cat.iconFile)}" width="26" height="26" alt="" loading="lazy">` : '<span class="devtool-mini-icon-fallback">📦</span>'}</div>
                     <div class="devtool-row-vnum">
                         <input type="text" class="flag-text-input devtool-sm-input" value="${escapeHtml(ci.vnum)}">
                         <span class="devtool-row-name">${escapeHtml(cat && cat.itemName ? cat.itemName : `Item #${ci.vnum}`)}</span>
@@ -667,7 +667,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     <span class="m2-notice-tag">[ANÚNCIO GLOBAL]</span>
                     <p>${escapeHtml(msg)}</p>
                 </div>
-                ${rewCat ? `<div class="m2-quest-item-box">${rewCat.iconFile ? `<img src="img/${escapeHtml(rewCat.iconFile)}" width="36" height="36" alt="">` : ''}<span>Recompensa: ${state.bossRewardCount}x ${escapeHtml(rewCat.itemName || `#${rewCat.displayId}`)}</span></div>` : ''}
+                ${rewCat ? `<div class="m2-quest-item-box">${rewCat.iconFile ? `<img src="assets/img/${escapeHtml(rewCat.iconFile)}" width="36" height="36" alt="">` : ''}<span>Recompensa: ${state.bossRewardCount}x ${escapeHtml(rewCat.itemName || `#${rewCat.displayId}`)}</span></div>` : ''}
             `;
             return;
         }
@@ -693,7 +693,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const giveName = giveCat && giveCat.itemName ? giveCat.itemName : `Item #${state.giveItemVnum}`;
             parts.push(`<div class="m2-say-title">${escapeHtml(state.title)}:</div>`);
             parts.push(`<div class="m2-say-text">${escapeHtml(state.greeting).replace(/\n/g, '<br>')}</div>`);
-            parts.push(`<div class="m2-quest-item-box">${giveCat && giveCat.iconFile ? `<img src="img/${escapeHtml(giveCat.iconFile)}" width="36" height="36" alt="">` : '<span>📦</span>'}<span>${escapeHtml(giveName)}</span></div>`);
+            parts.push(`<div class="m2-quest-item-box">${giveCat && giveCat.iconFile ? `<img src="assets/img/${escapeHtml(giveCat.iconFile)}" width="36" height="36" alt="">` : '<span>📦</span>'}<span>${escapeHtml(giveName)}</span></div>`);
             parts.push(`<div class="m2-say-reward">Necessário: ${state.reqItemCount}x ${escapeHtml(reqName)}${state.reqYang > 0 ? ` + ${state.reqYang.toLocaleString('pt-BR')} Yang` : ''}</div>`);
             buttons = ['Realizar Troca', 'Cancelar'];
         } else {
@@ -702,7 +702,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 else if (ln.fn === 'say_reward') parts.push(`<div class="m2-say-reward">${escapeHtml(ln.text)}</div>`);
                 else if (ln.fn === 'say_item_vnum') {
                     const cat = catalogById.get(String(ln.text).trim());
-                    parts.push(`<div class="m2-quest-item-box">${cat && cat.iconFile ? `<img src="img/${escapeHtml(cat.iconFile)}" width="36" height="36" alt="">` : '<span>📦</span>'}<span>${escapeHtml(cat && cat.itemName ? cat.itemName : `Item #${ln.text}`)}</span></div>`);
+                    parts.push(`<div class="m2-quest-item-box">${cat && cat.iconFile ? `<img src="assets/img/${escapeHtml(cat.iconFile)}" width="36" height="36" alt="">` : '<span>📦</span>'}<span>${escapeHtml(cat && cat.itemName ? cat.itemName : `Item #${ln.text}`)}</span></div>`);
                 } else {
                     parts.push(`<div class="m2-say-text">${escapeHtml(ln.text)}</div>`);
                 }

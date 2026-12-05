@@ -54,16 +54,44 @@ O projeto é 100% estático e não exige servidor nem instalação de dependênc
 
 1. Clone o repositório ou baixe os arquivos.
 2. Abra o arquivo `index.html` diretamente no navegador (duplo clique).
-3. Navegue entre as abas **⚔️ Itens**, **👑 Comandos GM**, **🧮 Calc. Flags** e **⚒️ Criar Item**.
+3. Navegue entre as abas **⚔️ Itens**, **👑 Comandos GM**, **🧮 Calc. Flags**, **⚒️ Criar Item**, **🎁 Drops & Baús**, **📜 Quests Lua**, **🔨 Refinamento** e **🏪 Lojas NPC**.
+
+---
+
+## 📁 Estrutura de Pastas
+
+```text
+site-itens-metin2/
+├── index.html                  # Entrada principal do site
+├── favicon.ico                 # Ícone do navegador
+├── README.md                   # Documentação
+├── assets/
+│   ├── css/
+│   │   └── style.css           # Estilos Dark Fantasy Metin2
+│   └── img/                    # Ícones dos itens (.png, etc.)
+├── data/
+│   ├── imageList.js            # Lista de imagens + cabelos extras
+│   ├── itemNames.js            # Mapa VNUM → nome do item
+│   └── itemTypes.js            # Mapa VNUM → type e subtype
+├── js/
+│   ├── main.js                 # Núcleo (Catálogo, GM, Flags, Forja SQL, API)
+│   └── tools/
+│       ├── drops-generator.js  # Gerador de Drops & Baús
+│       ├── quest-generator.js  # Gerador de Quests Lua + Preview
+│       ├── refine-generator.js # Gerador de Refinamento (refine_proto)
+│       └── shop-generator.js   # Montador Visual de Lojas NPC (5×8)
+└── scripts/
+    └── build-names.js          # Utilitário de extração do item_proto
+```
 
 ---
 
 ## 📂 Adicionando Novas Imagens
 
-Os arquivos de imagem ficam na pasta `img/` e são referenciados em `imageList.js`. Caso adicione novas imagens na pasta `img/`, atualize `imageList.js` (por exemplo, gerando a lista via PowerShell):
+Os arquivos de imagem ficam na pasta `assets/img/` e são referenciados em `data/imageList.js`. Caso adicione novas imagens na pasta `assets/img/`, atualize `data/imageList.js` (por exemplo, gerando a lista via PowerShell):
 
 ```powershell
-$files = (Get-ChildItem -Path img -File | Select-Object -ExpandProperty Name) | ConvertTo-Json -Compress; "const images = $files;" | Out-File -Encoding utf8 imageList.js
+$files = (Get-ChildItem -Path assets/img -File | Select-Object -ExpandProperty Name) | ConvertTo-Json -Compress; "const images = $files;" | Out-File -Encoding utf8 data/imageList.js
 ```
 
 ---

@@ -247,7 +247,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 btn.type = 'button';
                 btn.className = 'creator-suggest-item';
                 const icon = it.iconFile
-                    ? `<img src="img/${escapeHtml(it.iconFile)}" alt="" width="22" height="22" loading="lazy" decoding="async">`
+                    ? `<img src="assets/img/${escapeHtml(it.iconFile)}" alt="" width="22" height="22" loading="lazy" decoding="async">`
                     : '<span class="devtool-mini-icon-fallback">📦</span>';
                 btn.innerHTML = `${icon}<span class="creator-suggest-name">${escapeHtml(it.itemName || `#${it.displayId}`)}</span><span class="creator-suggest-id">#${it.displayId}</span>`;
                 btn.addEventListener('mousedown', (ev) => {
@@ -345,7 +345,7 @@ document.addEventListener("DOMContentLoaded", () => {
             row.className = 'devtool-drop-row compact';
             row.innerHTML = `
                 <span class="devtool-row-index">${idx}</span>
-                <div class="devtool-row-icon">${cat && cat.iconFile ? `<img src="img/${escapeHtml(cat.iconFile)}" width="26" height="26" alt="" loading="lazy">` : '<span class="devtool-mini-icon-fallback">🪨</span>'}</div>
+                <div class="devtool-row-icon">${cat && cat.iconFile ? `<img src="assets/img/${escapeHtml(cat.iconFile)}" width="26" height="26" alt="" loading="lazy">` : '<span class="devtool-mini-icon-fallback">🪨</span>'}</div>
                 <div class="devtool-row-vnum devtool-autocomplete-wrap">
                     <input type="text" class="flag-text-input devtool-sm-input" value="${mat.vnum || ''}" autocomplete="off" placeholder="vnum${idx} (0 = vazio)">
                     <div class="creator-suggest-list hidden"></div>
@@ -366,7 +366,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const resolved = mat.vnum > 0 ? catalogById.get(String(mat.vnum)) : null;
                 nameEl.textContent = resolved && resolved.itemName ? resolved.itemName : (mat.vnum > 0 ? `Item #${mat.vnum}` : 'Slot vazio');
                 iconEl.innerHTML = resolved && resolved.iconFile
-                    ? `<img src="img/${escapeHtml(resolved.iconFile)}" width="26" height="26" alt="" loading="lazy">`
+                    ? `<img src="assets/img/${escapeHtml(resolved.iconFile)}" width="26" height="26" alt="" loading="lazy">`
                     : '<span class="devtool-mini-icon-fallback">🪨</span>';
             }
 

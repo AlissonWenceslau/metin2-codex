@@ -365,7 +365,7 @@ document.addEventListener("DOMContentLoaded", () => {
             el.title = `${label} (ID: ${item.vnum}) · x${item.count} · ${item.size} slot(s)`;
 
             const iconHtml = cat && cat.iconFile
-                ? `<img src="img/${escapeHtml(cat.iconFile)}" alt="${escapeHtml(label)}" loading="lazy" decoding="async">`
+                ? `<img src="assets/img/${escapeHtml(cat.iconFile)}" alt="${escapeHtml(label)}" loading="lazy" decoding="async">`
                 : '<span class="devtool-mini-icon-fallback">📦</span>';
 
             el.innerHTML = `
@@ -414,7 +414,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const name = cat && cat.itemName ? cat.itemName : `Item #${sel.vnum}`;
         const slotIdx = sel.row * SHOP_COLS + sel.col;
         const iconHtml = cat && cat.iconFile
-            ? `<img src="img/${escapeHtml(cat.iconFile)}" width="44" height="44" alt="">`
+            ? `<img src="assets/img/${escapeHtml(cat.iconFile)}" width="44" height="44" alt="">`
             : '<span class="devtool-mini-icon-fallback">📦</span>';
 
         inspector.innerHTML = `
@@ -548,7 +548,7 @@ document.addEventListener("DOMContentLoaded", () => {
             btn.type = 'button';
             btn.className = 'creator-suggest-item';
             const icon = it.iconFile
-                ? `<img src="img/${escapeHtml(it.iconFile)}" alt="" width="24" height="24" loading="lazy" decoding="async">`
+                ? `<img src="assets/img/${escapeHtml(it.iconFile)}" alt="" width="24" height="24" loading="lazy" decoding="async">`
                 : '<span class="devtool-mini-icon-fallback">📦</span>';
             const sz = inferItemSize(it);
             btn.innerHTML = `${icon}<span class="creator-suggest-name">${escapeHtml(it.itemName || `#${it.displayId}`)}</span><span class="creator-suggest-id">#${it.displayId} · ${sz}s</span>`;
