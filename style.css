@@ -1721,25 +1721,46 @@ body {
 
 .creator-select {
     width: 100%;
-    padding: 0.52rem 0.7rem;
-    border-radius: 6px;
-    border: 1px solid #3f2f1e;
-    background: #0b0806;
-    color: var(--text-color);
+    padding: 0.56rem 2.2rem 0.56rem 0.78rem;
+    border-radius: 7px;
+    border: 1px solid #453421;
+    background-color: #0e0a07;
+    background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23d4a64a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E"),
+        linear-gradient(180deg, #130e0a 0%, #0b0806 100%);
+    background-repeat: no-repeat, no-repeat;
+    background-position: right 0.7rem center, 0 0;
+    background-size: 14px 14px, 100% 100%;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    color: #efe4cf;
+    color-scheme: dark;
     font-family: var(--font-family);
     font-size: 0.84rem;
     font-weight: 500;
     outline: none;
     cursor: pointer;
-    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65);
-    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.creator-select:hover {
+    border-color: #705531;
+    background-color: #15100c;
 }
 
 .creator-select:focus {
     border-color: var(--accent-color);
     box-shadow:
-        inset 0 2px 6px rgba(0, 0, 0, 0.65),
-        0 0 0 2px rgba(212, 166, 74, 0.2);
+        inset 0 2px 6px rgba(0, 0, 0, 0.7),
+        0 0 0 3px rgba(212, 166, 74, 0.2);
+}
+
+.creator-select option {
+    background-color: #140f0b;
+    color: #efe4cf;
+    padding: 0.45rem 0.6rem;
 }
 
 .creator-free-toggle {
@@ -2539,6 +2560,171 @@ body {
 
 .devtool-autocomplete-wrap {
     position: relative;
+}
+
+/* Inputs de texto, textarea e numéricos nas ferramentas Dev */
+.flag-text-input {
+    width: 100%;
+    min-width: 0;
+    padding: 0.56rem 0.78rem;
+    border-radius: 7px;
+    border: 1px solid #453421;
+    background: linear-gradient(180deg, #0d0907 0%, #130e0a 100%);
+    color: #efe4cf;
+    color-scheme: dark;
+    font-family: var(--font-family);
+    font-size: 0.85rem;
+    font-weight: 500;
+    outline: none;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.72);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.flag-text-input::placeholder {
+    color: #7b6a52;
+    font-weight: 400;
+}
+
+.flag-text-input:hover:not(:read-only) {
+    border-color: #705531;
+}
+
+.flag-text-input:focus {
+    border-color: var(--accent-color);
+    background: linear-gradient(180deg, #120d09 0%, #17110c 100%);
+    box-shadow:
+        inset 0 2px 6px rgba(0, 0, 0, 0.72),
+        0 0 0 3px rgba(212, 166, 74, 0.2);
+}
+
+.flag-text-input:read-only {
+    background: rgba(20, 15, 11, 0.65);
+    border-style: dashed;
+    border-color: rgba(212, 166, 74, 0.28);
+    color: #c8b38d;
+    cursor: default;
+}
+
+.devtool-panel .flag-num-input {
+    width: 100%;
+    padding: 0.54rem 0.72rem;
+    border-radius: 7px;
+    border: 1px solid #453421;
+    background: linear-gradient(180deg, #0d0907 0%, #130e0a 100%);
+    color: #f4d37e;
+    color-scheme: dark;
+    font-size: 0.85rem;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.72);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.devtool-panel .flag-num-input:hover {
+    border-color: #705531;
+}
+
+.devtool-panel .flag-num-input:focus {
+    border-color: var(--accent-color);
+    background: linear-gradient(180deg, #120d09 0%, #17110c 100%);
+    box-shadow:
+        inset 0 2px 6px rgba(0, 0, 0, 0.72),
+        0 0 0 3px rgba(212, 166, 74, 0.2);
+}
+
+.devtool-panel .creator-select.devtool-sm-input {
+    padding: 0.42rem 1.85rem 0.42rem 0.55rem !important;
+    background-position: right 0.5rem center, 0 0;
+}
+
+/* Menu Dropdown de Autocomplete do Catálogo */
+.creator-suggest-list {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    min-width: 240px;
+    z-index: 65;
+    max-height: 270px;
+    overflow-y: auto;
+    padding: 0.32rem;
+    border-radius: 9px;
+    background: linear-gradient(180deg, #1a130e 0%, #110c09 100%);
+    border: 1px solid rgba(212, 166, 74, 0.45);
+    box-shadow:
+        0 14px 32px rgba(0, 0, 0, 0.82),
+        0 0 0 1px rgba(244, 211, 126, 0.08) inset;
+    display: flex;
+    flex-direction: column;
+    gap: 0.18rem;
+}
+
+.creator-suggest-list.hidden {
+    display: none;
+}
+
+.creator-suggest-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.46rem 0.6rem;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #e8dcc8;
+    font-family: var(--font-family);
+    font-size: 0.8rem;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.creator-suggest-item:hover,
+.creator-suggest-item:focus-visible {
+    background: linear-gradient(90deg, rgba(212, 166, 74, 0.2) 0%, rgba(212, 166, 74, 0.08) 100%);
+    border-color: rgba(212, 166, 74, 0.38);
+    color: #fff3cc;
+    outline: none;
+}
+
+.creator-suggest-item img {
+    width: 26px;
+    height: 26px;
+    object-fit: contain;
+    flex-shrink: 0;
+    padding: 2px;
+    border-radius: 5px;
+    background: rgba(10, 7, 5, 0.85);
+    border: 1px solid rgba(212, 166, 74, 0.22);
+}
+
+.creator-suggest-name {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.creator-suggest-id {
+    font-family: 'Consolas', 'Fira Code', ui-monospace, monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--accent-bright);
+    background: rgba(212, 166, 74, 0.12);
+    border: 1px solid rgba(212, 166, 74, 0.24);
+    border-radius: 4px;
+    padding: 0.12rem 0.4rem;
+    flex-shrink: 0;
+}
+
+.devtool-drop-row {
+    transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.devtool-drop-row:hover {
+    border-color: rgba(212, 166, 74, 0.34);
+    background: rgba(24, 18, 13, 0.88);
 }
 
 .devtool-picker-row {
