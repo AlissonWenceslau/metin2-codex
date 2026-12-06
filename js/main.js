@@ -2421,6 +2421,35 @@ document.addEventListener("DOMContentLoaded", () => {
         return `${headerComment}UPDATE player.item\nSET\n${sets.join(',\n')}\nWHERE \`id\` = ${targetId};`;
     }
 
+    const NATIVE_APPLY_FALLBACK = {
+        54: { label: 'Defesa', unit: '' },
+        58: { label: 'HP Máx.', unit: '%' },
+        66: { label: 'Bônus de EXP', unit: '%' },
+        69: { label: 'HP Máx.', unit: '%' },
+        70: { label: 'SP Máx.', unit: '%' },
+        94: { label: 'Resistência a Sangramento', unit: '%' },
+        95: { label: 'Defesa contra Garras', unit: '%' },
+        96: { label: 'Resistência a Flechas', unit: '%' },
+        99: { label: 'Poder do Raio', unit: '%' },
+        100: { label: 'Poder do Fogo', unit: '%' },
+        101: { label: 'Poder do Gelo', unit: '%' },
+        102: { label: 'Poder do Vento', unit: '%' },
+        103: { label: 'Poder da Terra', unit: '%' },
+        104: { label: 'Poder das Trevas', unit: '%' },
+    };
+
+    function formatEquipableClasses(classAnti) {
+        if (!classAnti) return '';
+        const classes = [];
+        if (!(classAnti & 4)) classes.push('Guerreiro');
+        if (!(classAnti & 8)) classes.push('Ninja');
+        if (!(classAnti & 16)) classes.push('Shura');
+        if (!(classAnti & 32)) classes.push('Shaman');
+        if (!(classAnti & 262144)) classes.push('Lycan');
+        if (classes.length === 0 || classes.length === 5) return '';
+        return classes.join(', ');
+    }
+
     function renderCreatorPreviewAndSql() {
         // 1. Preview do ícone e tooltip estilo Metin2
         if (creatorPreviewVnum) {
@@ -2457,6 +2486,61 @@ document.addEventListener("DOMContentLoaded", () => {
                 : 'Digite o ID ou nome ao lado';
             creatorPreviewTooltip.appendChild(typeSub);
 
+            // Atributos padrão do item_proto (Nível, Ataque, Ataque Mágico, Defesa, applytype0..2)
+            const baseStats = (typeof itemBaseStats !== 'undefined' && creatorState.vnum > 0)
+                ? itemBaseStats[creatorState.vnum]
+                : null;
+
+            if (baseStats) {
+                const hasCoreStats = baseStats.l || baseStats.a || baseStats.m || baseStats.d || (baseStats.p && baseStats.p.length);
+                if (hasCoreStats) {
+                    const baseSep = document.createElement('div');
+                    baseSep.className = 'ingame-sep';
+                    creatorPreviewTooltip.appendChild(baseSep);
+                }
+
+                if (baseStats.l) {
+                    const lvlEl = document.createElement('div');
+                    lvlEl.className = 'ingame-base-level';
+                    lvlEl.textContent = `A partir do Nv. ${baseStats.l}`;
+                    creatorPreviewTooltip.appendChild(lvlEl);
+                }
+
+                if (baseStats.a) {
+                    const atkEl = document.createElement('div');
+                    atkEl.className = 'ingame-base-stat';
+                    atkEl.textContent = `Valor de Ataque: ${baseStats.a[0]} - ${baseStats.a[1]}`;
+                    creatorPreviewTooltip.appendChild(atkEl);
+                }
+
+                if (baseStats.m) {
+                    const magEl = document.createElement('div');
+                    magEl.className = 'ingame-base-stat';
+                    magEl.textContent = `Valor de Ataque Mágico: ${baseStats.m[0]} - ${baseStats.m[1]}`;
+                    creatorPreviewTooltip.appendChild(magEl);
+                }
+
+                if (baseStats.d) {
+                    const defEl = document.createElement('div');
+                    defEl.className = 'ingame-base-stat';
+                    defEl.textContent = `Defesa: ${baseStats.d}`;
+                    creatorPreviewTooltip.appendChild(defEl);
+                }
+
+                if (baseStats.p && baseStats.p.length > 0) {
+                    baseStats.p.forEach(([apType, apVal]) => {
+                        const def = ALL_ATTRS_BY_ID.get(apType) || NATIVE_APPLY_FALLBACK[apType];
+                        const line = document.createElement('div');
+                        line.className = 'ingame-base-apply' + (apVal < 0 ? ' is-negative' : '');
+                        const name = def ? def.label : `Atributo #${apType}`;
+                        const unit = def ? def.unit : '';
+                        const sign = apVal >= 0 ? '+' : '';
+                        line.textContent = `${name} ${sign}${apVal}${unit}`;
+                        creatorPreviewTooltip.appendChild(line);
+                    });
+                }
+            }
+
             const activeAttrs = creatorState.attrs
                 .map((a, idx) => ({ ...a, idx }))
                 .filter(a => a.type > 0);
@@ -2478,6 +2562,25 @@ document.addEventListener("DOMContentLoaded", () => {
                         : `${name} ${sign}${a.value}${unit}`;
                     creatorPreviewTooltip.appendChild(line);
                 });
+            }
+
+            if (baseStats && baseStats.c) {
+                const clsText = formatEquipableClasses(baseStats.c);
+                if (clsText) {
+                    const clsSep = document.createElement('div');
+                    clsSep.className = 'ingame-sep';
+                    creatorPreviewTooltip.appendChild(clsSep);
+
+                    const clsTitle = document.createElement('div');
+                    clsTitle.className = 'ingame-equip-label';
+                    clsTitle.textContent = '[Equipável]';
+                    creatorPreviewTooltip.appendChild(clsTitle);
+
+                    const clsVal = document.createElement('div');
+                    clsVal.className = 'ingame-equip-classes';
+                    clsVal.textContent = clsText;
+                    creatorPreviewTooltip.appendChild(clsVal);
+                }
             }
         }
 

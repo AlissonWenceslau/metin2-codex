@@ -3498,6 +3498,41 @@ body {
     pointer-events: none;
 }
 
+/* Atributos padrão (item_proto) no Preview In-Game */
+.ingame-base-level {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #d6c8b0;
+}
+
+.ingame-base-stat {
+    font-size: 0.79rem;
+    font-weight: 600;
+    color: #e5e7eb;
+}
+
+.ingame-base-apply {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: #a7f3d0;
+}
+
+.ingame-base-apply.is-negative {
+    color: #fca5a5;
+}
+
+.ingame-equip-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #c7b494;
+    letter-spacing: 0.03em;
+}
+
+.ingame-equip-classes {
+    font-size: 0.76rem;
+    color: #e6d8be;
+}
+
 @media (max-width: 1080px) {
     .shop-builder-layout {
         grid-template-columns: 1fr;

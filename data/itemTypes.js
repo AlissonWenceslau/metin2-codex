@@ -1,6 +1,6 @@
 // itemTypes.js — Gerado automaticamente por build-names.js
 // Mapeamento vnum -> type e subtype (categoria do item no engine Metin2)
-// Gerado em: 01/12/2026, 23:03:11
+// Gerado em: 06/12/2026, 00:05:21
 // Total de itens com tipo: 2435
 
 const itemTypes = {
