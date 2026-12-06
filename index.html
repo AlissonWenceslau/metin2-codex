@@ -24,6 +24,11 @@
                     <span>Itens</span>
                     <span class="main-tab-badge" id="tab-items-badge">—</span>
                 </button>
+                <button type="button" id="tab-mobs" class="main-tab" role="tab" aria-selected="false" aria-controls="panel-mobs" data-tab="mobs">
+                    <span class="main-tab-icon" aria-hidden="true">👹</span>
+                    <span>Monstros</span>
+                    <span class="main-tab-badge" id="tab-mobs-badge">—</span>
+                </button>
                 <button type="button" id="tab-gm" class="main-tab" role="tab" aria-selected="false" aria-controls="panel-gm" data-tab="gm">
                     <span class="main-tab-icon" aria-hidden="true">👑</span>
                     <span>Comandos GM</span>
@@ -132,6 +137,9 @@
             <button type="button" id="empty-state-reset" class="empty-state-reset">Limpar busca</button>
         </div>
     </div>
+
+    <!-- ═══ TAB 1B: CATÁLOGO DE MONSTROS / MOBS (mob_proto) ═══ -->
+    <section id="panel-mobs" class="tab-panel devtool-panel hidden" role="tabpanel" aria-labelledby="tab-mobs"></section>
 
     <!-- ═══ TAB 2: COMANDOS DE GM ═══ -->
     <section id="panel-gm" class="tab-panel gm-panel hidden" role="tabpanel" aria-labelledby="tab-gm">
@@ -535,7 +543,9 @@
     <script src="data/itemNames.js"></script>
     <script src="data/itemTypes.js"></script>
     <script src="data/itemBaseStats.js"></script>
+    <script src="data/mobList.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/tools/mobs-catalog.js"></script>
     <script src="js/tools/drops-generator.js"></script>
     <script src="js/tools/quest-generator.js"></script>
     <script src="js/tools/refine-generator.js"></script>

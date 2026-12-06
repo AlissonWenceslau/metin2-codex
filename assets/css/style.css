@@ -3547,6 +3547,286 @@ body {
     width: 100%;
 }
 
+/* ══════════════════════════════════════════════════════════════════
+   ABA MONSTROS / BESTIÁRIO (mob_proto)
+   ══════════════════════════════════════════════════════════════════ */
+.mobs-controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.9rem;
+}
+
+.mobs-search-wrap {
+    flex: 1 1 320px;
+    max-width: 520px;
+}
+
+.mobs-selects {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    align-items: center;
+}
+
+.mobs-selects .creator-select {
+    width: auto;
+    min-width: 190px;
+}
+
+.mobs-filter-bar {
+    padding: 0;
+    margin: 0 0 1.25rem;
+}
+
+.mobs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+    gap: 0.85rem;
+    width: 100%;
+    margin-bottom: 2rem;
+}
+
+.mob-card {
+    background: linear-gradient(180deg, #1d1611 0%, #120d0a 100%);
+    border-radius: 9px;
+    padding: 0.65rem 0.6rem 0.55rem;
+    border: 1px solid var(--card-border);
+    box-shadow:
+        inset 0 1px 0 rgba(244, 211, 126, 0.06),
+        0 4px 10px rgba(0, 0, 0, 0.4);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.32rem;
+    cursor: pointer;
+    text-align: center;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    content-visibility: auto;
+    contain-intrinsic-size: 160px 185px;
+}
+
+.mob-card:hover {
+    transform: translateY(-3px);
+    background: linear-gradient(180deg, #2a1f16 0%, #18110c 100%);
+    border-color: var(--accent-color);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 232, 163, 0.18),
+        0 10px 20px rgba(0, 0, 0, 0.6),
+        0 0 14px rgba(212, 166, 74, 0.22);
+}
+
+.mob-card.copied {
+    border-color: #10b981;
+    box-shadow: 0 0 0 1px #10b981, 0 0 16px rgba(16, 185, 129, 0.35);
+    background: linear-gradient(180deg, #16261f 0%, #0e1914 100%);
+}
+
+.mob-card-top {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.mob-lvl-pill {
+    font-family: 'Consolas', ui-monospace, monospace;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #cfc0a7;
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(212, 166, 74, 0.22);
+    border-radius: 4px;
+    padding: 0.08rem 0.35rem;
+}
+
+.mob-rank-pill {
+    font-size: 0.63rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    border-radius: 4px;
+    padding: 0.08rem 0.38rem;
+    background: rgba(212, 166, 74, 0.14);
+    color: var(--accent-bright);
+    border: 1px solid rgba(212, 166, 74, 0.28);
+}
+
+/* Cores temáticas por tipo/rank preservando identidade Metin2 Codex */
+.mob-kind-boss,
+.mob-kind-king {
+    border-color: rgba(239, 68, 68, 0.42);
+}
+
+.mob-kind-boss .mob-rank-pill,
+.mob-kind-king .mob-rank-pill {
+    background: rgba(239, 68, 68, 0.2);
+    color: #fca5a5;
+    border-color: rgba(239, 68, 68, 0.45);
+}
+
+.mob-kind-metin {
+    border-color: rgba(168, 85, 247, 0.42);
+}
+
+.mob-kind-metin .mob-rank-pill {
+    background: rgba(168, 85, 247, 0.2);
+    color: #d8b4fe;
+    border-color: rgba(168, 85, 247, 0.45);
+}
+
+.mob-kind-npc {
+    border-color: rgba(56, 189, 248, 0.35);
+}
+
+.mob-kind-npc .mob-rank-pill {
+    background: rgba(56, 189, 248, 0.16);
+    color: #7dd3fc;
+    border-color: rgba(56, 189, 248, 0.38);
+}
+
+.mob-kind-pet {
+    border-color: rgba(52, 211, 153, 0.35);
+}
+
+.mob-kind-pet .mob-rank-pill {
+    background: rgba(16, 185, 129, 0.16);
+    color: #6ee7b7;
+    border-color: rgba(16, 185, 129, 0.38);
+}
+
+.mob-thumb-wrap {
+    width: 100%;
+    height: 92px;
+    margin: 0.15rem 0;
+    border-radius: 7px;
+    background: radial-gradient(circle at 50% 55%, rgba(212, 166, 74, 0.12) 0%, rgba(10, 7, 5, 0.65) 78%);
+    border: 1px solid rgba(212, 166, 74, 0.16);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 4px;
+}
+
+.mob-thumb-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.72));
+    transition: transform 0.22s ease, filter 0.22s ease;
+}
+
+.mob-card:hover .mob-thumb-wrap img {
+    transform: scale(1.08);
+    filter: drop-shadow(0 6px 12px rgba(212, 166, 74, 0.28));
+}
+
+.mob-card-body {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.24rem;
+}
+
+.mob-emblem {
+    width: 64px;
+    height: 64px;
+    margin: 0.9rem 0;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.65rem;
+    background: radial-gradient(circle at 50% 35%, rgba(212, 166, 74, 0.18), rgba(10, 7, 5, 0.85));
+    border: 1px solid rgba(212, 166, 74, 0.3);
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.65);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.mob-card:hover .mob-emblem {
+    transform: scale(1.08);
+    border-color: var(--accent-bright);
+}
+
+.mob-card-name {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #efe4cf;
+    line-height: 1.25;
+    word-break: break-word;
+    min-height: 1.95em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mob-card:hover .mob-card-name {
+    color: var(--accent-bright);
+}
+
+.mob-card-vnum {
+    font-family: 'Consolas', ui-monospace, monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--accent-color);
+}
+
+.mob-card-stats {
+    font-size: 0.68rem;
+    color: #9b8a70;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+
+.mob-card-cmds {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.3rem;
+    margin-top: 0.25rem;
+}
+
+.mob-cmd-btn {
+    padding: 0.24rem 0.35rem;
+    border-radius: 5px;
+    border: 1px solid rgba(212, 166, 74, 0.24);
+    background: rgba(14, 10, 7, 0.85);
+    color: #cbb896;
+    font-family: 'Consolas', ui-monospace, monospace;
+    font-size: 0.68rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.mob-cmd-btn:hover {
+    background: rgba(212, 166, 74, 0.22);
+    border-color: var(--accent-bright);
+    color: #fff3cc;
+}
+
+@media (max-width: 768px) {
+    .mobs-grid {
+        grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+        gap: 0.6rem;
+    }
+
+    .mobs-selects {
+        width: 100%;
+    }
+
+    .mobs-selects .creator-select {
+        flex: 1;
+        min-width: 140px;
+    }
+}
+
 @media (max-width: 1080px) {
     .shop-builder-layout {
         grid-template-columns: 1fr;

@@ -17,6 +17,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Elementos das abas principais, painel de Comandos GM, Calc. Flags, Criador e Ferramentas Dev
     const tabItemsBtn = document.getElementById("tab-items");
+    const tabMobsBtn = document.getElementById("tab-mobs");
     const tabGmBtn = document.getElementById("tab-gm");
     const tabFlagsBtn = document.getElementById("tab-flags");
     const tabCreatorBtn = document.getElementById("tab-creator");
@@ -25,8 +26,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const tabRefineBtn = document.getElementById("tab-refine");
     const tabShopBtn = document.getElementById("tab-shop");
     const tabItemsBadge = document.getElementById("tab-items-badge");
+    const tabMobsBadge = document.getElementById("tab-mobs-badge");
     const tabGmBadge = document.getElementById("tab-gm-badge");
     const panelItems = document.getElementById("panel-items");
+    const panelMobs = document.getElementById("panel-mobs");
     const panelGm = document.getElementById("panel-gm");
     const panelFlags = document.getElementById("panel-flags");
     const panelCreator = document.getElementById("panel-creator");
@@ -2959,6 +2962,17 @@ document.addEventListener("DOMContentLoaded", () => {
         downloadTextFile,
         escapeHtml,
         normalizeText,
+        showTooltipHtml(html, clientX, clientY) {
+            tooltip.innerHTML = html;
+            tooltip.classList.remove('hidden');
+            positionTooltip(clientX, clientY);
+        },
+        moveTooltip(clientX, clientY) {
+            positionTooltip(clientX, clientY);
+        },
+        hideTooltip() {
+            tooltip.classList.add('hidden');
+        },
         getActiveTab: () => activeMainTab,
         setHeaderStatus(tabName, text) {
             if (activeMainTab === tabName && imageCount) {
@@ -2973,6 +2987,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // ── Alternância entre Abas Principais ────────────────────────────────────
     const MAIN_TABS_CONFIG = {
         items: { btn: tabItemsBtn, panel: panelItems },
+        mobs: { btn: tabMobsBtn, panel: panelMobs },
         gm: { btn: tabGmBtn, panel: panelGm },
         flags: { btn: tabFlagsBtn, panel: panelFlags },
         creator: { btn: tabCreatorBtn, panel: panelCreator },
@@ -3033,6 +3048,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (tabItemsBtn) tabItemsBtn.addEventListener('click', () => switchMainTab('items'));
+    if (tabMobsBtn) tabMobsBtn.addEventListener('click', () => switchMainTab('mobs'));
     if (tabGmBtn) tabGmBtn.addEventListener('click', () => switchMainTab('gm'));
     if (tabFlagsBtn) tabFlagsBtn.addEventListener('click', () => switchMainTab('flags'));
     if (tabCreatorBtn) tabCreatorBtn.addEventListener('click', () => switchMainTab('creator'));
@@ -3045,7 +3061,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const initialSearchParams = new URLSearchParams(location.search);
     const hasFlagParams = initialSearchParams.has('antiflag') || initialSearchParams.has('flag') || initialSearchParams.has('wearflag');
     const hashFilter = location.hash.replace('#', '');
-    if (hashFilter === 'drops' || hashFilter === 'quests' || hashFilter === 'refine' || hashFilter === 'shop' || hashFilter === 'creator' || hashFilter === 'gm') {
+    if (hashFilter === 'mobs' || hashFilter === 'drops' || hashFilter === 'quests' || hashFilter === 'refine' || hashFilter === 'shop' || hashFilter === 'creator' || hashFilter === 'gm') {
         switchMainTab(hashFilter, false);
     } else if (hashFilter === 'flags' || hasFlagParams) {
         switchMainTab('flags', false);
