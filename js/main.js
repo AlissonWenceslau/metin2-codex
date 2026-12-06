@@ -123,10 +123,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const id = entry.substring(0, entry.lastIndexOf('.'));
             const isNum = !isNaN(id) && id.trim() !== '';
-            const displayId = isNum ? parseInt(id, 10) : id;
-            if (isNum) seenNumericIds.add(displayId);
+            let displayId = isNum ? parseInt(id, 10) : id;
 
-            const itemName = (typeof itemNames !== 'undefined' && itemNames[displayId])
+            let itemName = (typeof itemNames !== 'undefined' && itemNames[displayId])
                 ? itemNames[displayId]
                 : null;
             const itemType = (typeof itemTypes !== 'undefined' && itemTypes[displayId] !== undefined)
@@ -136,9 +135,17 @@ document.addEventListener("DOMContentLoaded", () => {
                 ? itemSubtypes[displayId]
                 : null;
 
+            // Promove equipamentos +0 para +9 quando houver dados +9 em itemBaseStats
+            if (isNum && itemName && /\+0$/.test(itemName) && typeof itemBaseStats !== 'undefined' && itemBaseStats[displayId + 9]) {
+                displayId = displayId + 9;
+                itemName = itemName.replace(/\+0$/, '+9');
+            }
+
+            if (isNum) seenNumericIds.add(displayId);
+
             catalogEntries.push({
                 displayId,
-                rawId: id,
+                rawId: String(displayId),
                 isNum,
                 iconFile: entry,
                 itemName,
@@ -236,13 +243,56 @@ document.addEventListener("DOMContentLoaded", () => {
     let hoveredItemEl = null;
     let galleryObserver = null;
 
+    function buildBaseStatsTooltipHtml(vnum) {
+        if (typeof itemBaseStats === 'undefined' || !vnum) return '';
+        const baseStats = itemBaseStats[vnum];
+        if (!baseStats) return '';
+
+        const lines = [];
+        if (baseStats.l) {
+            lines.push(`<span class="ingame-base-level">A partir do Nv. ${baseStats.l}</span>`);
+        }
+        if (baseStats.a) {
+            lines.push(`<span class="ingame-base-stat">Valor de Ataque: ${baseStats.a[0]} - ${baseStats.a[1]}</span>`);
+        }
+        if (baseStats.m) {
+            lines.push(`<span class="ingame-base-stat">Valor de Ataque Mágico: ${baseStats.m[0]} - ${baseStats.m[1]}</span>`);
+        }
+        if (baseStats.d) {
+            lines.push(`<span class="ingame-base-stat">Defesa: ${baseStats.d}</span>`);
+        }
+        if (baseStats.p && baseStats.p.length > 0) {
+            baseStats.p.forEach(([apType, apVal]) => {
+                const def = ALL_ATTRS_BY_ID.get(apType) || NATIVE_APPLY_FALLBACK[apType];
+                const name = def ? def.label : `Atributo #${apType}`;
+                const unit = def ? def.unit : '';
+                const sign = apVal >= 0 ? '+' : '';
+                const negCls = apVal < 0 ? ' is-negative' : '';
+                lines.push(`<span class="ingame-base-apply${negCls}">${escapeHtml(name)} ${sign}${apVal}${unit}</span>`);
+            });
+        }
+
+        let html = '';
+        if (lines.length > 0) {
+            html += `<div class="tooltip-stats">${lines.join('')}</div>`;
+        }
+        if (baseStats.c) {
+            const clsText = formatEquipableClasses(baseStats.c);
+            if (clsText) {
+                html += `<div class="tooltip-equip"><span class="ingame-equip-label">[Equipável]</span><span class="ingame-equip-classes">${escapeHtml(clsText)}</span></div>`;
+            }
+        }
+        return html;
+    }
+
     function getItemTooltipHtml(item) {
         if (item.tooltipHtml === null) {
             const safeName = item.itemName ? escapeHtml(item.itemName) : '';
             const safeMeta = item.meta ? `<span class="tooltip-meta">${escapeHtml(item.meta)}</span>` : '';
+            const statsHtml = buildBaseStatsTooltipHtml(item.displayId);
             item.tooltipHtml = item.itemName
-                ? `<span class="tooltip-name">${safeName}</span>${safeMeta}<span class="tooltip-id">ID: ${item.displayId}</span><span class="tooltip-hint">Clique para copiar o ID</span>`
-                : `<span class="tooltip-id">ID: ${item.displayId}</span><span class="tooltip-hint">Clique para copiar o ID</span>`;
+                ? `<span class="tooltip-name">${safeName}</span>${safeMeta}${statsHtml}<span class="tooltip-id">ID: ${item.displayId}</span><span class="tooltip-hint">Clique para copiar o ID</span>`
+                : `${statsHtml}<span class="tooltip-id">ID: ${item.displayId}</span><span class="tooltip-hint">Clique para copiar o ID</span>`;
         }
         return item.tooltipHtml;
     }
@@ -350,6 +400,18 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    function positionTooltip(clientX, clientY) {
+        const pad = 14;
+        const w = tooltip.offsetWidth || 220;
+        const h = tooltip.offsetHeight || 90;
+        let x = clientX + pad;
+        let y = clientY + pad;
+        if (x + w > window.innerWidth - 10) x = Math.max(10, clientX - w - pad);
+        if (y + h > window.innerHeight - 10) y = Math.max(10, clientY - h - pad);
+        tooltip.style.left = `${x}px`;
+        tooltip.style.top = `${y}px`;
+    }
+
     // Event delegation para tooltips (substitui ~10.000 listeners individuais)
     gallery.addEventListener('mouseover', (e) => {
         const itemEl = e.target.closest('.gallery-item');
@@ -360,12 +422,12 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!item) return;
         tooltip.innerHTML = getItemTooltipHtml(item);
         tooltip.classList.remove('hidden');
+        positionTooltip(e.clientX, e.clientY);
     });
 
     gallery.addEventListener('mousemove', (e) => {
         if (!hoveredItemEl) return;
-        tooltip.style.left = `${e.clientX + 15}px`;
-        tooltip.style.top = `${e.clientY + 15}px`;
+        positionTooltip(e.clientX, e.clientY);
     });
 
     gallery.addEventListener('mouseout', (e) => {
@@ -2037,14 +2099,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 inferred: false,
             };
         }
-        // Tenta inferir nível de refino (+1..+9) pela base terminada em 0 (ex.: 189 -> 180)
+        // Tenta inferir nível de refino (+0..+9) pela base terminada em 0 ou pelo item promovido a +9
         const baseVnum = Math.floor(vnum / 10) * 10;
         const plus = vnum - baseVnum;
-        const baseEntry = catalogByNumericId.get(baseVnum);
-        if (baseEntry && plus > 0 && plus <= 9 && (baseEntry.itemType === 1 || baseEntry.itemType === 2)) {
+        const baseEntry = catalogByNumericId.get(baseVnum) || catalogByNumericId.get(baseVnum + 9);
+        if (baseEntry && plus >= 0 && plus <= 9 && (baseEntry.itemType === 1 || baseEntry.itemType === 2)) {
             const baseName = baseEntry.itemName || `Item #${baseVnum}`;
-            const refinedName = /\+0$/.test(baseName)
-                ? baseName.replace(/\+0$/, `+${plus}`)
+            const refinedName = /\+\d+$/.test(baseName)
+                ? baseName.replace(/\+\d+$/, `+${plus}`)
                 : `${baseName} (+${plus})`;
             return {
                 vnum,

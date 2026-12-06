@@ -3533,6 +3533,20 @@ body {
     color: #e6d8be;
 }
 
+/* Seções de atributos padrão no tooltip flutuante da aba Itens */
+.tooltip-stats,
+.tooltip-equip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.16rem;
+    margin-top: 0.35rem;
+    padding-top: 0.35rem;
+    border-top: 1px solid rgba(212, 166, 74, 0.22);
+    text-align: center;
+    width: 100%;
+}
+
 @media (max-width: 1080px) {
     .shop-builder-layout {
         grid-template-columns: 1fr;
