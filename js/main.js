@@ -1415,10 +1415,10 @@ document.addEventListener("DOMContentLoaded", () => {
             bits: [
                 { bit: 0,  proto: 'ANTI_FEMALE',   aliases: ['ITEM_ANTIFLAG_FEMALE'],   label: 'Proibido para Femininos' },
                 { bit: 1,  proto: 'ANTI_MALE',     aliases: ['ITEM_ANTIFLAG_MALE'],     label: 'Proibido para Masculinos' },
-                { bit: 2,  proto: 'ANTI_WARRIOR',  aliases: ['ITEM_ANTIFLAG_WARRIOR'],  label: 'Proibido para Guerreiro' },
+                { bit: 2,  proto: 'ANTI_WARRIOR',  aliases: ['ITEM_ANTIFLAG_WARRIOR', 'ANTI_MUSA'],  label: 'Proibido para Guerreiro' },
                 { bit: 3,  proto: 'ANTI_ASSASSIN', aliases: ['ITEM_ANTIFLAG_ASSASSIN'], label: 'Proibido para Ninja' },
                 { bit: 4,  proto: 'ANTI_SURA',     aliases: ['ITEM_ANTIFLAG_SURA'],     label: 'Proibido para Shura' },
-                { bit: 5,  proto: 'ANTI_SHAMAN',   aliases: ['ITEM_ANTIFLAG_SHAMAN'],   label: 'Proibido para Shaman' },
+                { bit: 5,  proto: 'ANTI_SHAMAN',   aliases: ['ITEM_ANTIFLAG_SHAMAN', 'ANTI_MUDANG'],   label: 'Proibido para Shaman' },
                 { bit: 6,  proto: 'ANTI_GET',      aliases: ['ITEM_ANTIFLAG_GET'],      label: 'Não pode coletar do chão' },
                 { bit: 7,  proto: 'ANTI_DROP',     aliases: ['ITEM_ANTIFLAG_DROP'],     label: 'Não pode dropar no chão' },
                 { bit: 8,  proto: 'ANTI_SELL',     aliases: ['ITEM_ANTIFLAG_SELL'],     label: 'Não pode vender em NPC' },

@@ -99,10 +99,90 @@ document.addEventListener("DOMContentLoaded", () => {
         return parts.length > 0 ? parts.join(' | ') : 'NONE';
     }
 
+    // ── Codec EUC-KR / CP949 (100% Client-Side, sem módulos Node) ────────────
+    const eucKrDecoder = new TextDecoder('euc-kr');
+    let eucKrReverseMap = null;
+
+    function getEucKrReverseMap() {
+        if (eucKrReverseMap) return eucKrReverseMap;
+        eucKrReverseMap = new Map();
+        const pair = new Uint8Array(2);
+        for (let b1 = 0x81; b1 <= 0xFE; b1++) {
+            pair[0] = b1;
+            for (let b2 = 0x41; b2 <= 0xFE; b2++) {
+                if (b2 === 0x7F || (b2 >= 0x5B && b2 <= 0x60) || (b2 >= 0x7B && b2 <= 0x80)) continue;
+                pair[1] = b2;
+                const ch = eucKrDecoder.decode(pair);
+                if (ch.length === 1 && ch !== '\uFFFD' && !eucKrReverseMap.has(ch)) {
+                    eucKrReverseMap.set(ch, (b1 << 8) | b2);
+                }
+            }
+        }
+        return eucKrReverseMap;
+    }
+
+    function encodeEucKr(str) {
+        const s = String(str ?? '');
+        const out = [];
+        let map = null;
+        for (let i = 0; i < s.length; i++) {
+            const code = s.charCodeAt(i);
+            if (code <= 0x7F) {
+                out.push(code);
+            } else {
+                if (!map) map = getEucKrReverseMap();
+                const bytes2 = map.get(s[i]);
+                if (bytes2 !== undefined) {
+                    out.push((bytes2 >> 8) & 0xFF, bytes2 & 0xFF);
+                } else {
+                    out.push(0x3F); // '?' fallback para caractere fora de CP949/EUC-KR
+                }
+            }
+        }
+        return new Uint8Array(out);
+    }
+
+    function splitByteLines(bytes) {
+        let hasCrlf = false;
+        const lines = [];
+        let start = 0;
+        for (let i = 0; i < bytes.length; i++) {
+            if (bytes[i] === 0x0A) {
+                const isCr = i > start && bytes[i - 1] === 0x0D;
+                if (isCr) hasCrlf = true;
+                lines.push(bytes.subarray(start, isCr ? i - 1 : i));
+                start = i + 1;
+            }
+        }
+        const trailingNewline = bytes.length > 0 && bytes[bytes.length - 1] === 0x0A;
+        if (!trailingNewline && start < bytes.length) {
+            lines.push(bytes.subarray(start));
+        }
+        return {
+            eol: hasCrlf ? '\r\n' : '\n',
+            eolBytes: hasCrlf ? new Uint8Array([0x0D, 0x0A]) : new Uint8Array([0x0A]),
+            trailingNewline,
+            rawLineBytes: lines,
+        };
+    }
+
+    function splitByteTabs(lineBytes) {
+        const cols = [];
+        let start = 0;
+        for (let i = 0; i < lineBytes.length; i++) {
+            if (lineBytes[i] === 0x09) {
+                cols.push(lineBytes.subarray(start, i));
+                start = i + 1;
+            }
+        }
+        cols.push(lineBytes.subarray(start));
+        return cols;
+    }
+
     // ── Mapeamento dinâmico de colunas do item_proto.txt ──────────────────────
     const COL_ALIASES = {
-        vnum: ['ITEM_VNUM~ITEM_VNUM_RANGE', 'ITEM_VNUM', 'VNUM'],
-        name: ['ITEM_NAME', 'NAME'],
+        vnum: ['ITEM_VNUM~RANGE', 'ITEM_VNUM~ITEM_VNUM_RANGE', 'ITEM_VNUM', 'VNUM'],
+        name: ['ITEM_NAME(K)', 'ITEM_NAME', 'NAME'],
         type: ['ITEM_TYPE', 'TYPE'],
         subtype: ['SUB_TYPE', 'SUBTYPE'],
         size: ['SIZE'],
@@ -145,18 +225,18 @@ document.addEventListener("DOMContentLoaded", () => {
         specular: 30, socket_pct: 31,
     };
 
-    // Estado em memória (nunca salvo em localStorage)
+    // Estado em memória (codificação fixa EUC-KR / CP949 — sem persistência)
     const state = {
         fileName: '',
-        encoding: 'utf-8',
         rawBytes: null,
-        eol: '\n',
+        eol: '\r\n',
+        eolBytes: new Uint8Array([0x0D, 0x0A]),
         trailingNewline: true,
-        rawLines: [],
+        rawLineBytes: [],
         headerLineIdx: -1,
         headers: [],
         colMap: {},
-        rows: [],           // { id, lineIdx, vnumRaw, vnumNum, originalRaw, originalCols, cols, modified }
+        rows: [],           // { id, lineIdx, vnumRaw, vnumNum, originalColBytes, originalCols, cols, modified }
         namesMap: new Map(), // VNUM -> nome de item_names.txt (opcional)
         filteredRows: [],
         selectedRowId: null,
@@ -186,16 +266,13 @@ document.addEventListener("DOMContentLoaded", () => {
         return map;
     }
 
-    function parseItemProtoText(text) {
-        const eol = text.includes('\r\n') ? '\r\n' : '\n';
-        const trailingNewline = text.endsWith('\n');
-        const stripped = trailingNewline ? text.slice(0, text.endsWith('\r\n') ? -2 : -1) : text;
-        const rawLines = stripped.split(/\r?\n/);
+    function parseItemProtoBytes(bytes) {
+        const { eol, eolBytes, trailingNewline, rawLineBytes } = splitByteLines(bytes);
 
         let headerLineIdx = -1;
         let headers = [];
-        for (let i = 0; i < Math.min(rawLines.length, 20); i++) {
-            const ln = rawLines[i];
+        for (let i = 0; i < Math.min(rawLineBytes.length, 20); i++) {
+            const ln = eucKrDecoder.decode(rawLineBytes[i]);
             if (!ln.trim() || ln.trim().startsWith('#') || ln.trim().startsWith('//')) continue;
             const parts = ln.split('\t');
             if (parts.length >= 8 && /VNUM|NAME|TYPE/i.test(parts[0] + parts[1] + parts[2])) {
@@ -209,42 +286,67 @@ document.addEventListener("DOMContentLoaded", () => {
         const rows = [];
         let rowId = 1;
 
-        for (let i = 0; i < rawLines.length; i++) {
+        for (let i = 0; i < rawLineBytes.length; i++) {
             if (i === headerLineIdx) continue;
-            const ln = rawLines[i];
-            if (!ln.trim() || ln.trim().startsWith('#') || ln.trim().startsWith('//')) continue;
-            const cols = ln.split('\t');
-            if (cols.length < 6) continue;
+            const lb = rawLineBytes[i];
+            if (lb.length === 0) continue;
+            const colByteSlices = splitByteTabs(lb);
+            if (colByteSlices.length < 6) continue;
 
-            const vnumRaw = (cols[colMap.vnum ?? 0] || '').trim();
+            const vnumRaw = eucKrDecoder.decode(colByteSlices[colMap.vnum ?? 0] || new Uint8Array(0)).trim();
+            if (!vnumRaw || vnumRaw.startsWith('#') || vnumRaw.startsWith('//')) continue;
             const firstNumMatch = vnumRaw.match(/^\d+/);
             if (!firstNumMatch) continue;
             const vnumNum = parseInt(firstNumMatch[0], 10);
+
+            const cols = colByteSlices.map(sl => eucKrDecoder.decode(sl));
 
             rows.push({
                 id: rowId++,
                 lineIdx: i,
                 vnumRaw,
                 vnumNum,
-                originalRaw: ln,
+                originalColBytes: colByteSlices,
                 originalCols: cols.slice(),
                 cols: cols.slice(),
                 modified: false,
             });
         }
 
-        return { eol, trailingNewline, rawLines, headerLineIdx, headers, colMap, rows };
+        return { eol, eolBytes, trailingNewline, rawLineBytes, headerLineIdx, headers, colMap, rows };
     }
 
-    function serializeItemProto() {
-        const outLines = state.rawLines.slice();
+    function serializeItemProtoBytes() {
+        const TAB_BYTE = new Uint8Array([0x09]);
+        const modifiedByLine = new Map();
         for (let i = 0; i < state.rows.length; i++) {
-            const r = state.rows[i];
-            if (r.modified) {
-                outLines[r.lineIdx] = r.cols.join('\t');
+            if (state.rows[i].modified) {
+                modifiedByLine.set(state.rows[i].lineIdx, state.rows[i]);
             }
         }
-        return outLines.join(state.eol) + (state.trailingNewline ? state.eol : '');
+
+        const chunks = [];
+        for (let i = 0; i < state.rawLineBytes.length; i++) {
+            const modRow = modifiedByLine.get(i);
+            if (!modRow) {
+                // Linha não modificada: bytes originais 100% intactos (EUC-KR exato)
+                chunks.push(state.rawLineBytes[i]);
+            } else {
+                // Linha modificada: mantém bytes originais nas colunas intactas e codifica em EUC-KR as editadas
+                for (let c = 0; c < modRow.cols.length; c++) {
+                    if (c > 0) chunks.push(TAB_BYTE);
+                    if (c < modRow.originalCols.length && modRow.cols[c] === modRow.originalCols[c]) {
+                        chunks.push(modRow.originalColBytes[c]);
+                    } else {
+                        chunks.push(encodeEucKr(modRow.cols[c]));
+                    }
+                }
+            }
+            if (i < state.rawLineBytes.length - 1 || state.trailingNewline) {
+                chunks.push(state.eolBytes);
+            }
+        }
+        return chunks;
     }
 
     function getCol(row, key) {
@@ -315,12 +417,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     <button type="button" id="ipe-load-sample" class="flags-action-btn">🧪 Carregar Exemplo</button>
                 </div>
                 <div class="ipe-upload-encoding">
-                    <label for="ipe-encoding-init">Codificação:</label>
-                    <select id="ipe-encoding-init" class="creator-select ipe-enc-select">
-                        <option value="utf-8">UTF-8 (Padrão)</option>
-                        <option value="windows-1252">Windows-1252 (ANSI / PT-BR)</option>
-                        <option value="euc-kr">EUC-KR (Coreano / CP949)</option>
-                    </select>
+                    <span class="flag-active-badge">Codificação: EUC-KR (Coreano / CP949)</span>
                 </div>
             </div>
         </div>
@@ -331,15 +428,11 @@ document.addEventListener("DOMContentLoaded", () => {
             <div class="ipe-toolbar creator-card">
                 <div class="ipe-toolbar-left">
                     <span class="ipe-file-pill" id="ipe-file-name">item_proto.txt</span>
+                    <span class="flag-active-badge">EUC-KR</span>
                     <span class="flag-active-badge" id="ipe-stats-badge">0 itens</span>
                     <span class="flag-active-badge ipe-mod-badge hidden" id="ipe-mod-badge">0 editados</span>
                 </div>
                 <div class="ipe-toolbar-right">
-                    <select id="ipe-encoding-live" class="creator-select ipe-enc-select" title="Recarregar decodificação do arquivo">
-                        <option value="utf-8">UTF-8</option>
-                        <option value="windows-1252">Windows-1252</option>
-                        <option value="euc-kr">EUC-KR</option>
-                    </select>
                     <label class="flags-action-btn ipe-names-btn" title="Opcional: carrega item_names.txt para exibir nomes traduzidos do seu servidor">
                         🏷️ + item_names.txt
                         <input type="file" id="ipe-names-input" accept=".txt,.tsv" hidden>
@@ -396,8 +489,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const uploadZone = document.getElementById("ipe-upload-zone");
     const dropzone = document.getElementById("ipe-dropzone");
     const fileInput = document.getElementById("ipe-file-input");
-    const encodingInit = document.getElementById("ipe-encoding-init");
-    const encodingLive = document.getElementById("ipe-encoding-live");
     const namesInput = document.getElementById("ipe-names-input");
     const workspace = document.getElementById("ipe-workspace");
     const fileNamePill = document.getElementById("ipe-file-name");
@@ -937,25 +1028,19 @@ document.addEventListener("DOMContentLoaded", () => {
         diffBody.appendChild(frag);
     }
 
-    function loadBytesWithEncoding(bytes, fileName, encoding) {
-        let text = '';
-        try {
-            text = new TextDecoder(encoding).decode(bytes);
-        } catch {
-            text = new TextDecoder('utf-8').decode(bytes);
-        }
-        const parsed = parseItemProtoText(text);
+    function loadProtoBytes(bytes, fileName) {
+        const parsed = parseItemProtoBytes(bytes);
         if (parsed.rows.length === 0) {
             showToast('Nenhum item válido encontrado em ', fileName, ' (verifique se é um item_proto.txt separado por TAB).');
             return;
         }
 
         state.fileName = fileName;
-        state.encoding = encoding;
         state.rawBytes = bytes;
         state.eol = parsed.eol;
+        state.eolBytes = parsed.eolBytes;
         state.trailingNewline = parsed.trailingNewline;
-        state.rawLines = parsed.rawLines;
+        state.rawLineBytes = parsed.rawLineBytes;
         state.headerLineIdx = parsed.headerLineIdx;
         state.headers = parsed.headers;
         state.colMap = parsed.colMap;
@@ -965,7 +1050,6 @@ document.addEventListener("DOMContentLoaded", () => {
         state.typeFilter = '';
         state.onlyModified = false;
 
-        encodingLive.value = encoding;
         searchInput.value = '';
         onlyModCheck.checked = false;
         diffPanel.classList.add('hidden');
@@ -976,14 +1060,13 @@ document.addEventListener("DOMContentLoaded", () => {
         applyListFilters();
         updateToolbarStats();
         renderSelectedItemEditor();
-        showToast('Carregado: ', `${parsed.rows.length.toLocaleString('pt-BR')} itens`, ` (${fileName})`);
+        showToast('Carregado (EUC-KR): ', `${parsed.rows.length.toLocaleString('pt-BR')} itens`, ` (${fileName})`);
     }
 
     async function handleProtoFile(file) {
         if (!file) return;
         const buf = await file.arrayBuffer();
-        const bytes = new Uint8Array(buf);
-        loadBytesWithEncoding(bytes, file.name, encodingInit.value);
+        loadProtoBytes(new Uint8Array(buf), file.name);
     }
 
     // Eventos de Upload (Input + Drag & Drop)
@@ -1017,14 +1100,8 @@ document.addEventListener("DOMContentLoaded", () => {
             '27001\tPocao Vermelha(P)\tITEM_USE\tUSE_POTION\t1\tNONE\tITEM_STACKABLE\tNONE\tNONE\t40\t10\t0\t0\t0\tLIMIT_NONE\t0\tLIMIT_NONE\t0\tAPPLY_NONE\t0\tAPPLY_NONE\t0\tAPPLY_NONE\t0\t300\t0\t0\t0\t0\t0\t0\t0',
             '50011\tBau do Luar\tITEM_GIFTBOX\t0\t1\tANTI_DROP | ANTI_SELL\tITEM_STACKABLE\tNONE\tNONE\t0\t0\t0\t0\t0\tLIMIT_NONE\t0\tLIMIT_NONE\t0\tAPPLY_NONE\t0\tAPPLY_NONE\t0\tAPPLY_NONE\t0\t0\t0\t0\t0\t0\t0\t0\t0',
         ].join('\r\n') + '\r\n';
-        const bytes = new TextEncoder().encode(sample);
-        loadBytesWithEncoding(bytes, 'item_proto_exemplo.txt', 'utf-8');
-    });
-
-    // Trocar codificação em tempo real
-    encodingLive.addEventListener('change', () => {
-        if (!state.rawBytes) return;
-        loadBytesWithEncoding(state.rawBytes, state.fileName, encodingLive.value);
+        const bytes = encodeEucKr(sample);
+        loadProtoBytes(bytes, 'item_proto_exemplo.txt');
     });
 
     // Opcional: carregar item_names.txt para nomes traduzidos
@@ -1032,7 +1109,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const file = namesInput.files?.[0];
         if (!file) return;
         const buf = await file.arrayBuffer();
-        const txt = new TextDecoder(state.encoding).decode(new Uint8Array(buf));
+        const txt = new TextDecoder('windows-1252').decode(new Uint8Array(buf));
         let count = 0;
         txt.split(/\r?\n/).forEach(line => {
             const parts = line.split('\t');
@@ -1088,8 +1165,8 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("ipe-diff-close").addEventListener('click', () => diffPanel.classList.add('hidden'));
 
     downloadBtn.addEventListener('click', () => {
-        const content = serializeItemProto();
-        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const byteChunks = serializeItemProtoBytes();
+        const blob = new Blob(byteChunks, { type: 'application/octet-stream' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -1099,12 +1176,12 @@ document.addEventListener("DOMContentLoaded", () => {
         document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         const mod = countModified();
-        showToast('Download iniciado: ', state.fileName || 'item_proto.txt', ` (${mod} linha${mod === 1 ? '' : 's'} atualizada${mod === 1 ? '' : 's'})`);
+        showToast('Download EUC-KR: ', state.fileName || 'item_proto.txt', ` (${mod} linha${mod === 1 ? '' : 's'} atualizada${mod === 1 ? '' : 's'})`);
     });
 
     closeBtn.addEventListener('click', () => {
         state.rawBytes = null;
-        state.rawLines = [];
+        state.rawLineBytes = [];
         state.rows = [];
         state.filteredRows = [];
         state.namesMap.clear();
