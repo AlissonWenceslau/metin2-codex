@@ -209,10 +209,10 @@
     <section id="panel-flags" class="tab-panel flags-panel hidden" role="tabpanel" aria-labelledby="tab-flags">
         <div class="gm-hero flags-hero">
             <div class="gm-hero-text">
-                <h2>Calculadora de Flags de Itens (item_proto)</h2>
-                <p>Marque as opções para calcular os valores de <strong>AntiFlag</strong>, <strong>Flag</strong> e <strong>WearFlag</strong>, ou cole um número SQL / texto do <code>item_proto.txt</code> para decodificar.</p>
+                <h2>Calculadora de Flags &amp; Editor de <code>item_proto.txt</code></h2>
+                <p>Calcule bitmasks de <strong>AntiFlag</strong>, <strong>Flag</strong> e <strong>WearFlag</strong>, ou suba seu <code>item_proto.txt</code> em memória para editar visualmente e baixar atualizado.</p>
             </div>
-            <div class="flags-hero-actions">
+            <div class="flags-hero-actions" id="flags-calc-hero-actions">
                 <button type="button" id="flags-guide-toggle" class="flags-action-btn flags-action-guide" aria-expanded="false" aria-controls="flags-guide">
                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="12" cy="12" r="10"/>
@@ -234,6 +234,19 @@
             </div>
         </div>
 
+        <!-- Sub-abas: Calculadora ↔ Editor de item_proto.txt -->
+        <div class="flags-subtabs" role="tablist" aria-label="Modo da aba Calc. Flags">
+            <button type="button" id="flags-subtab-calc" class="filter-btn active" role="tab" aria-selected="true" aria-controls="flags-view-calc">
+                <span class="filter-icon">🧮</span>
+                <span class="filter-label">Calculadora de Flags</span>
+            </button>
+            <button type="button" id="flags-subtab-editor" class="filter-btn" role="tab" aria-selected="false" aria-controls="flags-view-editor">
+                <span class="filter-icon">📄</span>
+                <span class="filter-label">Editor de item_proto.txt</span>
+            </button>
+        </div>
+
+        <div id="flags-view-calc">
         <!-- Guia recolhível: Para que serve e como usar -->
         <div id="flags-guide" class="flags-guide hidden" role="region" aria-label="Guia rápido da Calculadora de Flags">
             <div class="flags-guide-header">
@@ -276,6 +289,10 @@
 
         <!-- Colunas: AntiFlag | Flag | WearFlag -->
         <div class="flags-grid" id="flags-grid"></div>
+        </div>
+
+        <!-- Sub-aba 2: Editor de item_proto.txt em memória -->
+        <div id="flags-view-editor" class="hidden"></div>
     </section>
 
     <!-- ═══ TAB 4: CRIADOR DE ITENS SQL (player.item) ═══ -->
@@ -550,6 +567,7 @@
     <script src="js/tools/quest-generator.js"></script>
     <script src="js/tools/refine-generator.js"></script>
     <script src="js/tools/shop-generator.js"></script>
+    <script src="js/tools/item-proto-editor.js"></script>
 </body>
 
 </html>

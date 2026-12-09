@@ -2962,6 +2962,8 @@ document.addEventListener("DOMContentLoaded", () => {
         downloadTextFile,
         escapeHtml,
         normalizeText,
+        FLAG_GROUPS,
+        ANTIFLAG_PRESETS,
         showTooltipHtml(html, clientX, clientY) {
             tooltip.innerHTML = html;
             tooltip.classList.remove('hidden');
