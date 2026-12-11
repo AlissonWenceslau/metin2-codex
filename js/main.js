@@ -785,16 +785,50 @@ document.addEventListener("DOMContentLoaded", () => {
             example: '/polyitem 501',
             exampleDesc: 'Mármore de Soldado Juramento Branco',
         },
+        {
+            cmd: '/full_set',
+            copy: '/full_set',
+            aliases: ['/item_full_set'],
+            cat: 'items',
+            desc: 'Equipa automaticamente um conjunto completo de itens de alto nível para a sua classe.',
+        },
+        {
+            cmd: '/add_attr <id_bônus> <valor>',
+            copy: '/add_attr ',
+            cat: 'items',
+            desc: 'Adiciona um atributo/bônus específico diretamente no item equipado sem precisar rodar no ferreiro.',
+            example: '/add_attr 1 2000',
+            exampleDesc: 'Adiciona +2000 HP Máx.',
+        },
+        {
+            cmd: '/add_rare_attr',
+            copy: '/add_rare_attr',
+            aliases: ['/change_rare_attr'],
+            cat: 'items',
+            desc: 'Insere (/add_rare_attr) ou altera (/change_rare_attr) os 6º e 7º bônus raros do item.',
+        },
 
         // ── Personagem & Skills ───────────────────────────────────────────────
         {
             cmd: '/inv',
             copy: '/inv',
-            aliases: ['/in'],
+            aliases: ['/in', '/invisibility'],
             cat: 'character',
-            desc: 'Ativa ou desativa a invisibilidade de GM, permitindo observar o mapa sem ser visto pelos jogadores.',
+            desc: 'Ativa ou desativa a invisibilidade total de GM, impedindo que jogadores e monstros vejam ou selecionem você.',
             quick: true,
             quickLabel: 'Invisibilidade',
+        },
+        {
+            cmd: '/cooltime',
+            copy: '/cooltime',
+            cat: 'character',
+            desc: 'Remove o tempo de recarga (delay) de todas as habilidades e poções, permitindo usar skills sem intervalo de espera.',
+        },
+        {
+            cmd: '/all_skill_master',
+            copy: '/all_skill_master',
+            cat: 'character',
+            desc: 'Coloca todas as habilidades do seu personagem direto em Perfect Master (P) instantaneamente.',
         },
         {
             cmd: '/r',
@@ -1023,10 +1057,25 @@ document.addEventListener("DOMContentLoaded", () => {
             desc: 'Atrai todos os monstros próximos diretamente até a sua posição atual.',
         },
         {
+            cmd: '/aggregate',
+            copy: '/aggregate',
+            aliases: ['/pull_monster'],
+            cat: 'mobs',
+            desc: 'Super Capa de Bravura de GM: puxa instantaneamente todos os monstros do mapa para a sua posição.',
+        },
+        {
             cmd: '/regen',
             copy: '/regen',
             cat: 'mobs',
             desc: 'Força o respawn/regeneração imediata dos grupos de monstros configurados no mapa atual.',
+        },
+        {
+            cmd: '/eclipse <0|1>',
+            copy: '/eclipse 1',
+            cat: 'mobs',
+            desc: 'Liga (1) ou desliga (0) o Modo Noite no servidor inteiro instantaneamente.',
+            example: '/eclipse 1',
+            exampleDesc: 'Ativa Modo Noite',
         },
         {
             cmd: '/x <1|2>',
@@ -1044,6 +1093,14 @@ document.addEventListener("DOMContentLoaded", () => {
             desc: 'Ativa (1) ou desativa (0) o efeito climático de neve caindo em todo o servidor.',
             example: '/xmas_snow 1',
             exampleDesc: 'Liga a neve no servidor',
+        },
+        {
+            cmd: '/xmas_boom <0|1>',
+            copy: '/xmas_boom 1',
+            cat: 'mobs',
+            desc: 'Solta fogos de artifício no céu para todos os jogadores (1 ativa, 0 desativa).',
+            example: '/xmas_boom 1',
+            exampleDesc: 'Ativa fogos de artifício',
         },
 
         // ── Moderação & Avisos ────────────────────────────────────────────────
