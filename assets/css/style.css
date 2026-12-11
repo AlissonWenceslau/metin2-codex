@@ -2520,8 +2520,20 @@ body {
 .devtool-panel {
     max-width: 1400px;
     width: 100%;
-    margin: 1.5rem auto 3rem;
+    margin: 1.4rem auto 3rem;
     padding: 0 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+}
+
+#flags-view-calc,
+#flags-view-editor,
+#quest-view-gen,
+#quest-view-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
 }
 
 .devtool-grid-2 {
@@ -2960,7 +2972,6 @@ body {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-    margin-bottom: 1.15rem;
 }
 
 .devtool-quest-row {
@@ -3172,7 +3183,16 @@ body {
 
 @media (max-width: 900px) {
     .devtool-panel {
+        margin: 0.85rem auto 2rem;
         padding: 0 1rem;
+        gap: 0.9rem;
+    }
+
+    #flags-view-calc,
+    #flags-view-editor,
+    #quest-view-gen,
+    #quest-view-editor {
+        gap: 0.9rem;
     }
 
     .devtool-grid-2,
@@ -3556,7 +3576,6 @@ body {
     gap: 0.75rem;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 0.9rem;
 }
 
 .mobs-search-wrap {
@@ -3578,7 +3597,7 @@ body {
 
 .mobs-filter-bar {
     padding: 0;
-    margin: 0 0 1.25rem;
+    margin: 0;
 }
 
 .mobs-grid {
@@ -3838,7 +3857,6 @@ body {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-    margin-bottom: 1.15rem;
 }
 
 .ipe-upload-zone {
